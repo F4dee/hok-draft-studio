@@ -1,0 +1,410 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { Check, Lock, Search, Shield, Sparkles, Swords, Users, X } from "lucide-react";
+import { DraftState, Hero, Lane, SquadProfile } from "@/lib/types";
+import { getHeroById, HEROES, LANES, LANE_SHORT } from "@/lib/heroData";
+import {
+  getCurrentStep,
+  getUnavailableHeroes,
+  isHeroSelectableForCurrentStep,
+} from "@/lib/draftEngine";
+import { findSquadHeroMatch } from "@/lib/squadStore";
+import { HeroAvatar, LaneIcon, TierBadge } from "@/components/HeroAvatar";
+import { ItemChip } from "@/components/ItemIcon";
+
+interface HeroPickerGridProps {
+  draftState: DraftState;
+  squadProfile?: SquadProfile;
+  selectedHeroId: string | null;
+  onSelectHero: (heroId: string) => void;
+  onConfirmHero: (heroId: string) => void;
+}
+
+export function HeroPickerGrid({
+  draftState,
+  squadProfile,
+  selectedHeroId,
+  onSelectHero,
+  onConfirmHero,
+}: HeroPickerGridProps) {
+  const [search, setSearch] = useState("");
+  const [laneFilter, setLaneFilter] = useState<Lane | "All">("All");
+  const [onlySquadPool, setOnlySquadPool] = useState(false);
+
+  const currentStep = getCurrentStep(draftState);
+  const { banned, picked, globalLockedForCurrentTeam } = useMemo(
+    () => getUnavailableHeroes(draftState),
+    [draftState]
+  );
+
+  const filteredHeroes = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return HEROES.filter((hero) => {
+      if (laneFilter !== "All" && !hero.lanes.includes(laneFilter)) {
+        return false;
+      }
+      if (onlySquadPool && squadProfile) {
+        if (!findSquadHeroMatch(squadProfile, hero.id)) return false;
+      }
+      if (q) {
+        const hay = `${hero.name} ${hero.title} ${hero.heroClass} ${hero.lanes.join(
+          " "
+        )} ${hero.archetypes.join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => {
+      const tierOrder = { "S+": 4, S: 3, A: 2, B: 1 };
+      if (tierOrder[a.tier] !== tierOrder[b.tier]) {
+        return tierOrder[b.tier] - tierOrder[a.tier];
+      }
+      return a.name.localeCompare(b.name);
+    });
+  }, [search, laneFilter, onlySquadPool, squadProfile]);
+
+  const selectedHero: Hero | undefined = useMemo(
+    () => HEROES.find((h) => h.id === selectedHeroId),
+    [selectedHeroId]
+  );
+
+  const selectedCheck = selectedHero
+    ? isHeroSelectableForCurrentStep(draftState, selectedHero.id)
+    : { selectable: false, reason: undefined };
+
+  // Live factual matchup check against currently locked picks (no AI scores)
+  const liveMatchups = useMemo(() => {
+    if (!selectedHero) return null;
+    const activeSide =
+      currentStep?.team ??
+      (draftState.userSide === "red" ? "red" : "blue");
+    const allyPicks = (
+      activeSide === "blue" ? draftState.bluePicks : draftState.redPicks
+    )
+      .map((p) => getHeroById(p.heroId))
+      .filter((h): h is Hero => h !== undefined && h.id !== selectedHero.id);
+    const enemyPicks = (
+      activeSide === "blue" ? draftState.redPicks : draftState.bluePicks
+    )
+      .map((p) => getHeroById(p.heroId))
+      .filter((h): h is Hero => h !== undefined && h.id !== selectedHero.id);
+
+    const countersEnemy = enemyPicks
+      .map((enemy) => {
+        const rel = selectedHero.counters.find((c) => c.heroId === enemy.id);
+        return rel ? { hero: enemy, weight: rel.weight, reason: rel.reason } : null;
+      })
+      .filter(
+        (x): x is { hero: Hero; weight: number; reason: string } => x !== null
+      )
+      .sort((a, b) => b.weight - a.weight);
+
+    const counteredByEnemy = enemyPicks
+      .map((enemy) => {
+        const rel = enemy.counters.find((c) => c.heroId === selectedHero.id);
+        return rel ? { hero: enemy, weight: rel.weight, reason: rel.reason } : null;
+      })
+      .filter(
+        (x): x is { hero: Hero; weight: number; reason: string } => x !== null
+      )
+      .sort((a, b) => b.weight - a.weight);
+
+    const synergiesWithAlly = allyPicks
+      .map((ally) => {
+        const rel =
+          selectedHero.synergies.find((s) => s.heroId === ally.id) ??
+          ally.synergies.find((s) => s.heroId === selectedHero.id);
+        return rel ? { hero: ally, weight: rel.weight, reason: rel.reason } : null;
+      })
+      .filter(
+        (x): x is { hero: Hero; weight: number; reason: string } => x !== null
+      )
+      .sort((a, b) => b.weight - a.weight);
+
+    return { countersEnemy, counteredByEnemy, synergiesWithAlly };
+  }, [selectedHero, currentStep, draftState]);
+
+  return (
+    <div className="glass-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+      {/* Search + Lane Filters */}
+      <div className="flex flex-col sm:flex-row gap-2">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            name="heroSearch"
+            aria-label="Search heroes"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search HoK Global hero, class, archetype..."
+            className="w-full bg-obsidian-950/90 border border-slate-700/80 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setOnlySquadPool((v) => !v)}
+          className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors shrink-0 ${
+            onlySquadPool
+              ? "bg-gold-500/20 border-gold-400 text-gold-300"
+              : "bg-obsidian-950/80 border-slate-700/80 text-slate-300 hover:border-slate-500"
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>My Squad Pool</span>
+        </button>
+      </div>
+
+      {/* Lane Filter Pills + Color Legend */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button
+            type="button"
+            onClick={() => setLaneFilter("All")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shrink-0 ${
+              laneFilter === "All"
+                ? "bg-gold-500 text-obsidian-950"
+                : "bg-obsidian-900 text-slate-300 hover:bg-obsidian-700"
+            }`}
+          >
+            All ({HEROES.length})
+          </button>
+          {LANES.map((lane) => (
+            <button
+              key={lane}
+              type="button"
+              onClick={() => setLaneFilter(lane)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shrink-0 ${
+                laneFilter === lane
+                  ? "bg-gold-500 text-obsidian-950"
+                  : "bg-obsidian-900 text-slate-300 hover:bg-obsidian-700"
+              }`}
+            >
+              <LaneIcon lane={lane} className="w-3.5 h-3.5" />
+              <span>{LANE_SHORT[lane]}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Compact Damage Dot & Squad Legend */}
+        <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400 bg-obsidian-950/75 border border-slate-800/80 rounded-xl px-2.5 py-1.5">
+          <span className="font-bold uppercase tracking-wider text-slate-500">
+            Damage:
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#f97316]" />
+            Physical
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#38bdf8]" />
+            Magical
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#facc15]" />
+            True
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#c084fc]" />
+            Mixed
+          </span>
+          <span className="text-slate-700 hidden sm:inline">|</span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            Squad Pool
+          </span>
+        </div>
+      </div>
+
+      {/* Full-Width Hero Grid */}
+      <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-8 xl:grid-cols-10 gap-2 max-h-[48vh] sm:max-h-[460px] overflow-y-auto pt-1.5 px-1 pb-2">
+        {filteredHeroes.map((hero) => {
+          const isBanned = banned.has(hero.id);
+          const isPicked = picked.has(hero.id);
+          const isGlobalLocked = globalLockedForCurrentTeam.has(hero.id);
+          const disabled = isBanned || isPicked || isGlobalLocked;
+          const isSelected = selectedHeroId === hero.id;
+          const squadMatch = squadProfile
+            ? findSquadHeroMatch(squadProfile, hero.id)
+            : undefined;
+
+          return (
+            <button
+              key={hero.id}
+              type="button"
+              onClick={() => onSelectHero(hero.id)}
+              onDoubleClick={() => {
+                if (!disabled && currentStep) onConfirmHero(hero.id);
+              }}
+              className={`group relative flex flex-col items-center px-1.5 pt-2 pb-2 rounded-xl border text-center transition-all ${
+                isSelected
+                  ? "bg-gold-500/15 border-gold-400 shadow-gold-glow"
+                  : disabled
+                  ? "bg-obsidian-950/50 border-slate-800/60 opacity-45"
+                  : "bg-obsidian-900/80 border-slate-800 hover:border-slate-500 hover:-translate-y-0.5"
+              }`}
+            >
+              {/* Squad comfort indicator */}
+              {!disabled && squadMatch && (
+                <span
+                  title={`${squadMatch.playerName} (${squadMatch.mastery})`}
+                  className="absolute top-1.5 left-1.5 z-20 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-obsidian-950"
+                />
+              )}
+
+              <HeroAvatar
+                hero={hero}
+                size="md"
+                banned={isBanned}
+                showTier={!disabled}
+              />
+
+              <span className="mt-1.5 text-[11px] font-bold text-slate-100 leading-tight line-clamp-1 w-full">
+                {hero.name}
+              </span>
+              <span className="text-[9px] text-slate-400 leading-tight">
+                {hero.lanes.map((l) => LANE_SHORT[l]).join("/")}
+              </span>
+
+              {/* Status Overlay */}
+              {isPicked && (
+                <span className="mt-1 text-[9px] font-bold uppercase text-sky-400">
+                  Picked
+                </span>
+              )}
+              {isBanned && (
+                <span className="mt-1 text-[9px] font-bold uppercase text-red-400">
+                  Banned
+                </span>
+              )}
+              {isGlobalLocked && !isPicked && !isBanned && (
+                <span className="mt-1 inline-flex items-center gap-0.5 text-[9px] font-bold uppercase text-amber-400">
+                  <Lock className="w-2.5 h-2.5" /> Used
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        {filteredHeroes.length === 0 && (
+          <div className="col-span-full py-10 text-center text-xs text-slate-400">
+            No heroes match your filter. Try clearing search or Squad Pool filter.
+          </div>
+        )}
+      </div>
+
+      {/* Selected Hero Inspector + Confirm Action Bar */}
+      {selectedHero && (
+        <div className="rounded-xl bg-obsidian-950/95 border border-gold-500/35 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <HeroAvatar hero={selectedHero} size="md" />
+            <div className="min-w-0">
+              <div className="flex items-center flex-wrap gap-1.5">
+                <span className="text-sm font-extrabold text-white">
+                  {selectedHero.name}
+                </span>
+                <TierBadge tier={selectedHero.tier} />
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-obsidian-800 text-slate-300">
+                  {selectedHero.lanes.join(" / ")}
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  {selectedHero.damageType} · {selectedHero.heroClass}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">
+                {selectedHero.buildHints.situationalTip}
+              </p>
+
+              {/* Live Matchup Counter & Synergy Check vs Current Draft */}
+              {liveMatchups &&
+                (liveMatchups.countersEnemy.length > 0 ||
+                  liveMatchups.counteredByEnemy.length > 0 ||
+                  liveMatchups.synergiesWithAlly.length > 0) && (
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    {liveMatchups.countersEnemy.map(({ hero, weight, reason }) => (
+                      <span
+                        key={`c-${hero.id}`}
+                        title={reason}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-300"
+                      >
+                        <Swords className="w-2.5 h-2.5 shrink-0" />
+                        Counters {hero.name}
+                        {weight >= 9 ? " (Hard)" : ""}
+                      </span>
+                    ))}
+                    {liveMatchups.counteredByEnemy.map(({ hero, weight, reason }) => (
+                      <span
+                        key={`cb-${hero.id}`}
+                        title={reason}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-400/40 text-rose-300"
+                      >
+                        <Shield className="w-2.5 h-2.5 shrink-0" />
+                        Countered by {hero.name}
+                        {weight >= 9 ? " (Hard)" : ""}
+                      </span>
+                    ))}
+                    {liveMatchups.synergiesWithAlly.map(({ hero, reason }) => (
+                      <span
+                        key={`syn-${hero.id}`}
+                        title={reason}
+                        className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300"
+                      >
+                        <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                        Synergy w/ {hero.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                {selectedHero.buildHints.coreItems.map((item) => (
+                  <ItemChip key={item} name={item} compact />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {currentStep ? (
+              <button
+                type="button"
+                disabled={!selectedCheck.selectable}
+                onClick={() => onConfirmHero(selectedHero.id)}
+                className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all ${
+                  !selectedCheck.selectable
+                    ? "bg-slate-800 text-slate-500 cursor-not-allowed"
+                    : currentStep.action === "ban"
+                    ? "bg-red-600 hover:bg-red-500 text-white shadow-red-glow"
+                    : currentStep.team === "blue"
+                    ? "bg-blueTeam-600 hover:bg-blueTeam-500 text-white shadow-blue-glow"
+                    : "bg-redTeam-600 hover:bg-redTeam-500 text-white shadow-red-glow"
+                }`}
+              >
+                <Check className="w-4 h-4" />
+                <span>
+                  {selectedCheck.selectable
+                    ? `${currentStep.action === "ban" ? "Confirm Ban" : "Lock Pick"} (${
+                        currentStep.team === "blue" ? "Blue" : "Red"
+                      })`
+                    : selectedCheck.reason}
+                </span>
+              </button>
+            ) : (
+              <span className="text-xs font-semibold text-gold-300 px-3 py-2 rounded-xl bg-gold-500/10 border border-gold-500/30">
+                Draft Complete
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

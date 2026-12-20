@@ -1,0 +1,25 @@
+{
+  "name": "HoK Draft Coach — Honor of Kings (Global)",
+  "short_name": "HoK Coach",
+  "description": "Honor of Kings (Global) Pick/Ban Simulator, Global BP, Smart Counter & Synergy Coach, Team Comp Analyzer, and Squad Hero Pools.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050811",
+  "theme_color": "#050811",
+  "categories": ["games", "utilities", "entertainment"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
