@@ -1,28 +1,28 @@
-# HoK Draft Coach — Honor of Kings (Global) Web & Mobile PWA
+# HoK Draft Studio — Honor of Kings (Global)
 
-An interactive **Honor of Kings (Global)** drafting coach built with Next.js, TypeScript, and Tailwind CSS, designed for desktop widescreen coaching and installable mobile PWA usage.
+Interactive **Honor of Kings (Global)** Pick/Ban Simulator, Global BP Series Manager, Comp & Matchup Analyzer, Hero's Gorge Tactical Map Coach, Offline Save/Playbooks Library, and Global Meta/Counters/Items Encyclopedia.
 
-## Features
+- **Live Web App:** https://hok-draft-studio.vercel.app
+- **Android App (`.apk`):** https://github.com/F4dee/hok-draft-studio/releases/latest/download/HoK-Draft-Studio-Android.apk
+- **Windows Desktop Software (`.exe`):** https://github.com/F4dee/hok-draft-studio/releases/latest/download/HoK-Draft-Studio-Windows.exe
+- **Full Features Guide:** [FEATURES.md](./FEATURES.md)
+- **Creator:** **F4deee** · [Discord](https://discord.com/users/1383277416692322434)
 
-- **Interactive Pick/Ban Simulator**
-  - **Ranked 10-Ban (Peak / Grandmaster)**
-  - **Tournament BP (8-Ban Phase 1 / Phase 2)**
-  - **Global BP / Fearless Draft (BO3 / BO5 / BO7)** with per-team previous-game hero lockouts and authentic Game 7 Ultimate Battle unlock.
-  - **Solo Practice Mode (`Auto-Enemy`)**: Practice drafting against an AI drafter that picks counters and synergies automatically.
-  - **Lane Flex Swapping**: Reassign flex picks (e.g., Heino Clash/Mid, Dun Clash/Roam/Jungle, Mozi Roam/Mid) right on the draft board.
-- **Smart Pick, Ban & Counter Recommendations**
-  - Dynamic 0–100 scoring across **Meta Tier**, **Lane Fit**, **Duo Synergies**, **Direct Enemy Counters**, **Comp Balance Gaps** (frontline, CC, AD/AP damage balance, immobile-carry peel), and **Squad Comfort Boosts**.
-- **Team Comp & Win-Condition Analyzer**
-  - Side-by-side Comp Profile Bars, Early/Mid/Late **Power Spike Curve**, Physical/Magical/True **Damage Split**, **5-Lane Head-to-Head Matchups**, Win Conditions, and Counter-Build Alerts (Mortal Punisher, Venomous Staff, Pure Sky, Succubus Cloak, Boots of Resistance).
-- **AI Draft Coach & Interactive Q&A**
-  - Works **100% offline / zero-API-key** with the built-in HoK Tactical Coach engine.
-  - Optional live **Gemini** or **OpenAI** LLM coaching via `/api/coach` (configured via `.env.local` or in-app settings).
-- **Personal Hero Pool & Squad Profiles**
-  - Create multiple SoloQ or 5-Stack rosters with `Main` / `Comfort` / `Pocket` mastery tags, persisted locally with JSON Export & Import.
-- **Patch-Editable Global Hero Dataset**
-  - 117 curated Honor of Kings (Global) heroes in `src/data/hok-global-meta.json`.
+---
 
-## Getting Started
+## Highlights
+
+- **3 Authentic HoK Draft Formats:** **Ranked (6 Bans)**, **Custom / Tournament (8 Bans)**, and **Peak Tournament (10 Bans)** with inline custom team names, side swap, lane flex reassignment, optional 30s/45s/60s countdown timer, **1-click Auto Fill**, and built-in **`? Guide`**.
+- **Global Ban/Pick (Fearless Draft):** Multi-game series (`BO2–BO7` or 2–9 games), **Per-Team Lock** vs **Both-Teams Lock**, team-tracked **Swap Sides**, live series scoreboard, and authentic **Game 7 Ultimate Battle** unlock.
+- **117 Global Heroes · 768 Counters · 72 Official Items:** Verified 1-to-1 against Honor of Kings Global with official portraits, item icons, counter severity tags (**Hard / Strong / Edge**), damage-type indicators, **Available Only** & **Tier/A–Z** filters, and live matchup checks.
+- **Comp & Matchups Analyzer:** 5v5 Broadcast Face-Off, 5-Lane Head-to-Head tug-of-war gauges, 5v5 Cross-Lane Counter Matrix, Active Synergies, 8-Stat Comp Profile bars, Power Spike Curve, Damage Split, Visual Counter-Item cards, **Save Results**, **Copy Report**, and **Full-Page Report PNG Export**.
+- **Hero's Gorge Tactical Map Coach:** Real top-down Hero's Gorge map synced to your live 5v5 draft, draggable hero tokens, whiteboard arrows/pen/zones/pings, **Timed Checkpoints (`0:30` → `4:00` → `10:00`)** with **Next Move** callouts, **Play Moves** animation, **Next Paths** preview, 6 multi-step HoK rotation sequences, and **Export Map PNG**.
+- **Offline Save/Load & Auto-Save:** Auto-saves active draft and map sessions across refreshes, plus an offline library for **Saved Drafts**, **Comp Reports**, and **Map Playbooks** with `.json` backup Export/Import.
+- **Cross-Device & Standalone Offline Builds:** Responsive 3-column desktop UI + mobile floating thumb-zone Confirm Dock + automated GitHub Actions builds for signed **Android `.apk`** and portable **Windows `.exe`**.
+
+---
+
+## Getting Started (Local Development)
 
 ```bash
 npm install
@@ -31,11 +31,11 @@ npm run dev
 
 Open `http://localhost:3000` in your desktop or mobile browser.
 
-### Installing on Mobile (PWA)
-
-- **Android (Chrome)**: Tap **Install App** in the header bar or **Add to Home screen** in the browser menu.
-- **iOS (Safari)**: Tap **Share** -> **Add to Home Screen**.
-
 ### Updating for New Balance Patches
 
-Edit `src/data/hok-global-meta.json` to adjust hero tiers, power spikes, synergies, counters, or add new Honor of Kings Global heroes.
+- Edit `src/data/hok-global-meta.json` to update hero tiers, power spikes, synergies, and counter matchups.
+- Edit `src/data/hok-global-items.json` to update official Honor of Kings Global items.
+
+---
+
+*Unofficial fan-made drafting tool. Not affiliated with or endorsed by Tencent, TiMi Studio Group, or Level Infinite.*

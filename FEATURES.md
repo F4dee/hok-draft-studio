@@ -1,6 +1,6 @@
 # HoK Draft Studio — Complete Features Guide
 
-**Honor of Kings (Global)** Pick/Ban Simulator, Global BP Series Manager, Comp & Matchup Analyzer, Squad Hero Pool Manager, and Meta/Counters/Items Encyclopedia.
+**Honor of Kings (Global)** Pick/Ban Simulator, Global BP Series Manager, Comp & Matchup Analyzer, Hero's Gorge Tactical Map Coach, Offline Save/Playbooks Library, Squad Hero Pool Manager, and Meta/Counters/Items Encyclopedia.
 
 - **Live Web App:** https://hok-draft-studio.vercel.app
 - **GitHub Repository:** https://github.com/F4dee/hok-draft-studio
@@ -21,7 +21,8 @@ Switch seamlessly between all three Honor of Kings drafting formats:
 | **Peak Tournament (10 Bans)** | 5 | 10 | 10 alternating bans → 10 snake picks | 20 |
 
 ### Live Draft Board Controls
-- **Custom Team Names:** Click directly on either team name on the Blue or Red header to rename teams inline (reflected across the draft board, Global BP scoreboard, Comp Analyzer, and PNG/Text exports).
+- **Visual Step-by-Step Ban/Pick Timeline:** Color-coded progress bar tracking every ban and pick turn across the draft.
+- **Custom Team Names:** Click directly on either team name on the Blue or Red header to rename teams inline (reflected across the draft board, Global BP scoreboard, Comp Analyzer, Tactical Map, and PNG/Text exports).
 - **Side Swap (`Swap Sides`):** Flip Blue Side and Red Side with one click.
 - **Lane Flex Reassignment:** Change any locked hero's assigned lane (`Clash`, `Jungle`, `Mid`, `Farm`, `Roam`) right on the draft board; automatically swaps lanes cleanly when flexing.
 - **1-Click `Auto Fill`:** Populate all remaining bans & picks with realistic, lane-balanced `S+`/`S` Global meta heroes (respecting Global BP locks) so testers can immediately explore Comp & Matchups, Map Coach, and Exports.
@@ -50,7 +51,7 @@ Enable **Global BP** alongside **any** ban format (6, 8, or 10 bans) for multi-g
 Verified 1-to-1 against the live Honor of Kings Global roster (112 heroes + all 5 playable Flowborn role forms):
 
 - **All 117 Heroes with Official Portraits** (`Clash`, `Jungle`, `Mid`, `Farm`, `Roam`).
-- **Instant Search & Filters:** Filter by lane, hero name, class, archetype, or **My Squad Pool**.
+- **Instant Search, Sort & Filters:** Filter by lane, hero name, class, archetype, **Available Only** (hide banned/picked/Global BP locked heroes), **Tier / A–Z** sort toggle, or **My Squad Pool**.
 - **Visual Indicators + Built-In Legend:**
   - **Damage Type Dot** (bottom-right of portrait): Orange = Physical, Blue = Magical, Yellow = True, Purple = Mixed.
   - **Tier Badge:** `S+` (Gold), `S` (Purple), `A` (Blue), `B` (Gray).
@@ -87,7 +88,7 @@ Live evaluation of both drafted teams in the **Comp & Matchups** tab:
 - **8-Stat Side-by-Side Comp Profile Bars** & **Gradient Power Spike Curve** (0–4 min, 4–10 min, 10+ min SVG chart).
 - **Damage Profile Split Bar:** Physical (AD) vs Magical (AP) vs True Damage percentages for each side.
 - **Team Blueprints with Visual Counter-Item Cards:** Win Conditions, Team Vulnerabilities, and clickable official counter-item icons paired with the enemy hero portraits they counter.
-- **Save Results, Copy & Export Report PNG:** Save named Comp & Matchups reports offline, copy Discord-formatted breakdowns, or download a `1400×980` broadcast **Comp & Matchups Report PNG** with hero portraits, lane edges, counters, synergies, and counter items.
+- **Save Results, Copy & Full-Page Export Report PNG:** Save named Comp & Matchups reports offline (with 1-click quick-load strip), copy Discord-formatted breakdowns, or download a **full-page, dynamically sized (`1400px` wide) scouting report PNG** containing every analysis section: 5v5 Face-Off & Draft Edge bar, 5-Lane Head-to-Head tug-of-war meters + tips, 5v5 Cross-Lane Counters, Active Team Synergies, 8-Stat Comp Profile bars, Power Spike Curve, Damage Split bars, and Blue/Red Blueprints with **real official item icons** and target hero portraits.
 
 ---
 
