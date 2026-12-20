@@ -1,0 +1,23 @@
+{
+  "appId": "com.f4deee.hokdraftstudio",
+  "productName": "HoK Draft Studio",
+  "directories": {
+    "output": "dist-electron"
+  },
+  "files": [
+    "electron/**/*",
+    "out/**/*",
+    "public/icons/hok-logo.ico",
+    "package.json"
+  ],
+  "win": {
+    "icon": "public/icons/hok-logo.ico",
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "artifactName": "HoK-Draft-Studio-Windows.exe"
+  }
+}

@@ -1,7 +1,8 @@
 {
-  "name": "hok-draft-coach",
+  "name": "hok-draft-studio",
   "version": "1.0.0",
   "private": true,
+  "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

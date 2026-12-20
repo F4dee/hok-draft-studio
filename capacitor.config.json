@@ -1,0 +1,10 @@
+{
+  "appId": "com.f4deee.hokdraftstudio",
+  "appName": "HoK Draft Studio",
+  "webDir": "out",
+  "backgroundColor": "#050811",
+  "android": {
+    "backgroundColor": "#050811",
+    "allowMixedContent": false
+  }
+}
