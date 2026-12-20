@@ -63,7 +63,7 @@ function createWindow() {
     minHeight: 640,
     title: "HoK Draft Studio",
     backgroundColor: "#050811",
-    icon: path.join(__dirname, "..", "public", "icons", "hok-logo.ico"),
+    icon: path.join(__dirname, "..", "public", "icons", "hok-logo-512.png"),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
