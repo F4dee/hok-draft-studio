@@ -1,5 +1,8 @@
 import {
+  ActiveTeamSynergy,
   CoachRecommendation,
+  CounterItemAlert,
+  CrossTeamCounter,
   DraftComparison,
   DraftState,
   Hero,
@@ -173,6 +176,8 @@ export function analyzeTeam(
   const weaknesses: string[] = [];
   const winConditions: string[] = [];
   const itemizationAlerts: string[] = [];
+  const counterItems: CounterItemAlert[] = [];
+  const activeSynergies: ActiveTeamSynergy[] = [];
 
   if (allies.length > 0) {
     // Strengths & Weaknesses
@@ -265,8 +270,8 @@ export function analyzeTeam(
       );
     }
 
-    // Synergy highlights
-    const activeCombos: string[] = [];
+    // Synergy highlights (collect all active duo synergies for this team)
+    const seenPairs = new Set<string>();
     for (let i = 0; i < allies.length; i++) {
       for (let j = i + 1; j < allies.length; j++) {
         const a = allies[i];
@@ -274,63 +279,154 @@ export function analyzeTeam(
         const rel =
           a.synergies.find((s) => s.heroId === b.id) ||
           b.synergies.find((s) => s.heroId === a.id);
-        if (rel && rel.weight >= 8) {
-          activeCombos.push(`${a.name} + ${b.name}: ${rel.reason}`);
+        const pairKey = [a.id, b.id].sort().join("|");
+        if (rel && !seenPairs.has(pairKey)) {
+          seenPairs.add(pairKey);
+          activeSynergies.push({
+            heroAId: a.id,
+            heroBId: b.id,
+            weight: rel.weight,
+            reason: rel.reason,
+          });
         }
       }
     }
-    if (activeCombos.length > 0) {
-      winConditions.push(`Key Combo — ${activeCombos[0]}`);
+    activeSynergies.sort((x, y) => y.weight - x.weight);
+    if (activeSynergies.length > 0 && activeSynergies[0].weight >= 8) {
+      const top = activeSynergies[0];
+      const ha = getHeroById(top.heroAId);
+      const hb = getHeroById(top.heroBId);
+      if (ha && hb) {
+        winConditions.push(`Key Combo — ${ha.name} + ${hb.name}: ${top.reason}`);
+      }
     }
   }
 
-  // Itemization alerts based on ENEMY picks
+  // Itemization alerts & visual counter-item cards based on ENEMY picks
   if (enemies.length > 0) {
-    const enemyHealers = enemies.filter((e) => e.hasHealing);
-    if (enemyHealers.length >= 2 || enemies.some((e) => ["cai-yan", "augran", "dr-bian", "yuhuan", "heino"].includes(e.id))) {
+    const enemyHealers = enemies.filter(
+      (e) =>
+        e.hasHealing ||
+        ["cai-yan", "augran", "dr-bian", "yuhuan", "heino", "sakeer", "dyadia", "fatih", "mi-yue"].includes(
+          e.id
+        )
+    );
+    if (
+      enemyHealers.length >= 2 ||
+      enemies.some((e) =>
+        ["cai-yan", "augran", "dr-bian", "yuhuan", "heino", "sakeer"].includes(e.id)
+      )
+    ) {
+      const names = enemyHealers.slice(0, 3).map((h) => h.name).join(", ");
       itemizationAlerts.push(
-        `Anti-Heal Mandatory: Rush Mortal Punisher (AD) or Venomous Staff (AP) vs ${enemyHealers
-          .slice(0, 3)
-          .map((h) => h.name)
-          .join(", ")}.`
+        `Anti-Heal Mandatory: Rush Mortal Punisher (AD), Venomous Staff (AP), or Blazing Cape (Tank) vs ${names}.`
       );
+      counterItems.push({
+        id: "anti-heal",
+        category: "Anti-Heal",
+        reason: `Cuts healing & lifesteal by 35% against ${names}.`,
+        itemNames: ["Mortal Punisher", "Venomous Staff", "Blazing Cape"],
+        targetHeroIds: enemyHealers.slice(0, 4).map((h) => h.id),
+      });
     }
+
     const enemyBurstAssassins = enemies.filter(
-      (e) => e.heroClass === "Assassin" && e.ratings.burst >= 9
+      (e) =>
+        (e.heroClass === "Assassin" || e.archetypes.includes("Dive")) &&
+        e.ratings.burst >= 8
     );
     if (enemyBurstAssassins.length >= 1) {
+      const names = enemyBurstAssassins.slice(0, 3).map((h) => h.name).join(", ");
       itemizationAlerts.push(
-        `Dive Survival: Fighters consider Pure Sky; Mages consider Splendor; Carries hold Flash/Purify vs ${enemyBurstAssassins
-          .map((h) => h.name)
-          .join(", ")}.`
+        `Dive Survival: Fighters build Pure Sky; Mages build Splendor; Supports consider Redemption vs ${names}.`
       );
+      counterItems.push({
+        id: "anti-burst",
+        category: "Anti-Burst / Dive",
+        reason: `Survive instant burst & flank dives from ${names}.`,
+        itemNames: ["Pure Sky", "Splendor", "Crimson Shadow - Redemption"],
+        targetHeroIds: enemyBurstAssassins.slice(0, 4).map((h) => h.id),
+      });
     }
-    const enemyHeavyCc = enemies.filter((e) => e.ratings.cc >= 9);
+
+    const enemyHeavyCc = enemies.filter((e) => e.ratings.cc >= 8);
     if (enemyHeavyCc.length >= 2) {
+      const names = enemyHeavyCc.slice(0, 3).map((h) => h.name).join(", ");
       itemizationAlerts.push(
-        `CC Mitigation: Prioritize Boots of Resistance across frontline/bruisers against ${enemyHeavyCc
-          .slice(0, 3)
-          .map((h) => h.name)
-          .join(", ")}.`
+        `CC Mitigation: Prioritize Boots of Resistance across frontline/bruisers against ${names}.`
       );
+      counterItems.push({
+        id: "anti-cc",
+        category: "CC Resistance",
+        reason: `Shortens stun/taunt/freeze chains from ${names}.`,
+        itemNames: ["Boots of Resistance", "Ardent Dominator"],
+        targetHeroIds: enemyHeavyCc.slice(0, 4).map((h) => h.id),
+      });
     }
-    const enemyTanks = enemies.filter((e) => e.ratings.durability >= 9);
+
+    const enemyTanks = enemies.filter(
+      (e) => e.ratings.durability >= 8 || e.heroClass === "Tank"
+    );
     if (enemyTanks.length >= 2) {
+      const names = enemyTanks.slice(0, 3).map((h) => h.name).join(", ");
       itemizationAlerts.push(
-        `Tank Shred: Prioritize Daybreaker (Marksman) & Void Staff (Mage) early to melt ${enemyTanks
-          .map((h) => h.name)
-          .join(", ")}.`
+        `Tank Shred: Prioritize Daybreaker (ADC), Starbreaker (Fighter), & Void Staff (Mage) vs ${names}.`
       );
+      counterItems.push({
+        id: "anti-tank",
+        category: "Tank Shred",
+        reason: `40–45% armor & magic pierce to melt ${names}.`,
+        itemNames: ["Daybreaker", "Void Staff", "Starbreaker"],
+        targetHeroIds: enemyTanks.slice(0, 4).map((h) => h.id),
+      });
     }
+
     const enemyApThreat = enemies.filter(
       (e) => e.damageType === "Magical" && e.ratings.burst >= 8
     );
     if (enemyApThreat.length >= 2) {
+      const names = enemyApThreat.slice(0, 3).map((h) => h.name).join(", ");
       itemizationAlerts.push(
-        `Magic Defense: Frontline should prioritize Succubus Cloak (Witch's Cloak) against heavy AP burst (${enemyApThreat
-          .map((h) => h.name)
-          .join(", ")}).`
+        `Magic Defense: Frontline should rush Succubus Cloak or Longnight Guardian against ${names}.`
       );
+      counterItems.push({
+        id: "anti-magic",
+        category: "Magic Defense",
+        reason: `Absorbs heavy AP poke & burst from ${names}.`,
+        itemNames: ["Succubus Cloak", "Longnight Guardian", "Runic Blade"],
+        targetHeroIds: enemyApThreat.slice(0, 4).map((h) => h.id),
+      });
+    }
+
+    const enemyCritCarries = enemies.filter(
+      (e) =>
+        e.heroClass === "Marksman" &&
+        e.damageType === "Physical" &&
+        e.ratings.sustainedDps >= 9
+    );
+    if (enemyCritCarries.length >= 1) {
+      const names = enemyCritCarries.slice(0, 3).map((h) => h.name).join(", ");
+      counterItems.push({
+        id: "anti-adc",
+        category: "Anti-Marksman",
+        reason: `Cuts attack speed by 40% & mitigates basic attacks from ${names}.`,
+        itemNames: ["Ominous Premonition", "Boots of Fortitude"],
+        targetHeroIds: enemyCritCarries.slice(0, 4).map((h) => h.id),
+      });
+    }
+
+    const enemyStealth = enemies.filter((e) =>
+      ["prince-of-lanling", "arke", "guiguzi"].includes(e.id)
+    );
+    if (enemyStealth.length >= 1) {
+      const names = enemyStealth.map((h) => h.name).join(", ");
+      counterItems.push({
+        id: "anti-stealth",
+        category: "Anti-Stealth Vision",
+        reason: `Roamer active reveals invisible flanks from ${names}.`,
+        itemNames: ["Crimson Shadow - Radiance", "Guardian - Radiance"],
+        targetHeroIds: enemyStealth.map((h) => h.id),
+      });
     }
   }
 
@@ -396,6 +492,8 @@ export function analyzeTeam(
     weaknesses: weaknesses.slice(0, 4),
     winConditions: winConditions.slice(0, 4),
     itemizationAlerts: itemizationAlerts.slice(0, 4),
+    counterItems: counterItems.slice(0, 5),
+    activeSynergies: activeSynergies.slice(0, 6),
   };
 }
 
@@ -505,10 +603,46 @@ export function compareDraft(state: DraftState): DraftComparison {
       "Sidelane Wave Macro: Managing opposite-lane split pressure before Tempest/Overlord fights.";
   }
 
+  // Compute all 5v5 cross-team hard & strong counters
+  const crossCounters: CrossTeamCounter[] = [];
+  const blueHeroList = state.bluePicks
+    .map((p) => getHeroById(p.heroId))
+    .filter((h): h is Hero => h !== undefined);
+  const redHeroList = state.redPicks
+    .map((p) => getHeroById(p.heroId))
+    .filter((h): h is Hero => h !== undefined);
+
+  for (const bh of blueHeroList) {
+    for (const rh of redHeroList) {
+      const bVsR = bh.counters.find((c) => c.heroId === rh.id);
+      if (bVsR) {
+        crossCounters.push({
+          attackerSide: "blue",
+          attackerId: bh.id,
+          targetId: rh.id,
+          weight: bVsR.weight,
+          reason: bVsR.reason,
+        });
+      }
+      const rVsB = rh.counters.find((c) => c.heroId === bh.id);
+      if (rVsB) {
+        crossCounters.push({
+          attackerSide: "red",
+          attackerId: rh.id,
+          targetId: bh.id,
+          weight: rVsB.weight,
+          reason: rVsB.reason,
+        });
+      }
+    }
+  }
+  crossCounters.sort((a, b) => b.weight - a.weight);
+
   return {
     blue,
     red,
     laneMatchups,
+    crossCounters,
     blueWinProb,
     headline,
     keyBattleground,

@@ -200,6 +200,29 @@ export interface CoachRecommendation {
   };
 }
 
+export interface CounterItemAlert {
+  id: string;
+  category: string;
+  reason: string;
+  itemNames: string[];
+  targetHeroIds: string[];
+}
+
+export interface ActiveTeamSynergy {
+  heroAId: string;
+  heroBId: string;
+  weight: number;
+  reason: string;
+}
+
+export interface CrossTeamCounter {
+  attackerSide: TeamSide;
+  attackerId: string;
+  targetId: string;
+  weight: number;
+  reason: string;
+}
+
 export interface TeamAnalysis {
   side: TeamSide;
   overallScore: number; // 0-100
@@ -218,6 +241,8 @@ export interface TeamAnalysis {
   weaknesses: string[];
   winConditions: string[];
   itemizationAlerts: string[];
+  counterItems: CounterItemAlert[];
+  activeSynergies: ActiveTeamSynergy[];
 }
 
 export interface LaneMatchup {
@@ -233,6 +258,7 @@ export interface DraftComparison {
   blue: TeamAnalysis;
   red: TeamAnalysis;
   laneMatchups: LaneMatchup[];
+  crossCounters: CrossTeamCounter[];
   blueWinProb: number; // 0-100 estimated draft edge
   headline: string;
   keyBattleground: string;
@@ -257,4 +283,76 @@ export interface LLMSettings {
   provider: "local" | "gemini" | "openai";
   apiKey: string;
   model: string;
+}
+
+export type MapPresetId =
+  | "level-1"
+  | "gank-2m"
+  | "tyrant-4m"
+  | "overlord-10m"
+  | "split-131"
+  | "highground";
+
+export type MapDrawColor =
+  | "#60a5fa"
+  | "#fb7185"
+  | "#facc15"
+  | "#34d399"
+  | "#ffffff";
+
+export type MapPingType = "engage" | "vision" | "danger";
+
+export interface MapToken {
+  id: string;
+  side: TeamSide;
+  lane: Lane;
+  heroId?: string;
+  x: number;
+  y: number;
+}
+
+export interface MapDrawStroke {
+  id: string;
+  type: "arrow" | "pen" | "zone" | "ping";
+  color: MapDrawColor;
+  points: { x: number; y: number }[];
+  pingType?: MapPingType;
+}
+
+export interface MapCheckpoint {
+  id: string;
+  time: string; // HoK match clock e.g. "0:30", "2:00", "4:00", "10:00"
+  title: string; // e.g. "Wave Prep & Vision"
+  nextMove: string; // Coaching callout for what to do next
+  tokens: MapToken[];
+  strokes: MapDrawStroke[];
+}
+
+export interface TacticalMapState {
+  preset: MapPresetId;
+  tokens: MapToken[];
+  strokes: MapDrawStroke[];
+  coachNote: string;
+  showLabels: boolean;
+  showGrid: boolean;
+  showNextPaths?: boolean;
+  checkpoints?: MapCheckpoint[];
+  activeCheckpointIndex?: number;
+}
+
+export interface SavedDraftRecord {
+  id: string;
+  name: string;
+  savedAt: string; // ISO timestamp
+  draftState: DraftState;
+  mapState?: TacticalMapState;
+}
+
+export interface SavedMapRecord {
+  id: string;
+  name: string;
+  savedAt: string; // ISO timestamp
+  blueTeamName: string;
+  redTeamName: string;
+  mapState: TacticalMapState;
 }

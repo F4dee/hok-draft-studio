@@ -190,6 +190,14 @@ export function SquadManager({
     pocket: "bg-sky-500/15 text-sky-300 border-sky-500/40",
   };
 
+  const laneAccent: Record<Lane, { bar: string; text: string }> = {
+    Clash: { bar: "from-orange-500/80 to-amber-400/30", text: "text-orange-300" },
+    Jungle: { bar: "from-emerald-500/80 to-teal-400/30", text: "text-emerald-300" },
+    Mid: { bar: "from-purple-500/80 to-sky-400/30", text: "text-purple-300" },
+    Farm: { bar: "from-gold-400/90 to-amber-500/30", text: "text-gold-300" },
+    Roam: { bar: "from-sky-400/85 to-cyan-400/30", text: "text-sky-300" },
+  };
+
   return (
     <div className="space-y-4">
       {/* Top Profile Switcher & Actions */}
@@ -202,7 +210,7 @@ export function SquadManager({
             </h2>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            Active squad heroes receive automatic Coach Score boosts & comfort tags during live drafting.
+            Track your SoloQ or 5-stack hero pools — active squad heroes show a green comfort indicator in the Draft Picker.
           </p>
         </div>
 
@@ -313,15 +321,21 @@ export function SquadManager({
           return (
             <div
               key={lane}
-              className="glass-panel rounded-2xl p-3 flex flex-col gap-2.5"
+              className="glass-panel rounded-2xl overflow-hidden flex flex-col"
             >
+              <div
+                className={`h-1 w-full bg-gradient-to-r ${laneAccent[lane].bar}`}
+              />
+              <div className="p-3 flex flex-col gap-2.5 flex-1">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
-                <div className="flex items-center gap-1.5 text-gold-300 text-xs font-extrabold">
+                <div
+                  className={`flex items-center gap-1.5 text-xs font-extrabold ${laneAccent[lane].text}`}
+                >
                   <LaneIcon lane={lane} className="w-4 h-4" />
                   <span>{LANE_LABELS[lane]}</span>
                 </div>
-                <span className="text-[10px] text-slate-400">
-                  {player.heroes.length} heroes
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-obsidian-950 text-slate-400 tabular-nums">
+                  {player.heroes.length}
                 </span>
               </div>
 
@@ -440,6 +454,7 @@ export function SquadManager({
                   Add Hero
                 </button>
               )}
+              </div>
             </div>
           );
         })}

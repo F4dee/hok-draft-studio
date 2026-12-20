@@ -1,7 +1,18 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Check, Lock, Search, Shield, Sparkles, Swords, Users, X } from "lucide-react";
+import {
+  ArrowDownAZ,
+  Check,
+  EyeOff,
+  Lock,
+  Search,
+  Shield,
+  Sparkles,
+  Swords,
+  Users,
+  X,
+} from "lucide-react";
 import { DraftState, Hero, Lane, SquadProfile } from "@/lib/types";
 import { getHeroById, HEROES, LANES, LANE_SHORT } from "@/lib/heroData";
 import {
@@ -31,6 +42,8 @@ export function HeroPickerGrid({
   const [search, setSearch] = useState("");
   const [laneFilter, setLaneFilter] = useState<Lane | "All">("All");
   const [onlySquadPool, setOnlySquadPool] = useState(false);
+  const [hideUnavailable, setHideUnavailable] = useState(false);
+  const [sortBy, setSortBy] = useState<"tier" | "alpha">("tier");
 
   const currentStep = getCurrentStep(draftState);
   const { banned, picked, globalLockedForCurrentTeam } = useMemo(
@@ -44,6 +57,15 @@ export function HeroPickerGrid({
       if (laneFilter !== "All" && !hero.lanes.includes(laneFilter)) {
         return false;
       }
+      if (hideUnavailable) {
+        if (
+          banned.has(hero.id) ||
+          picked.has(hero.id) ||
+          globalLockedForCurrentTeam.has(hero.id)
+        ) {
+          return false;
+        }
+      }
       if (onlySquadPool && squadProfile) {
         if (!findSquadHeroMatch(squadProfile, hero.id)) return false;
       }
@@ -55,13 +77,26 @@ export function HeroPickerGrid({
       }
       return true;
     }).sort((a, b) => {
+      if (sortBy === "alpha") {
+        return a.name.localeCompare(b.name);
+      }
       const tierOrder = { "S+": 4, S: 3, A: 2, B: 1 };
       if (tierOrder[a.tier] !== tierOrder[b.tier]) {
         return tierOrder[b.tier] - tierOrder[a.tier];
       }
       return a.name.localeCompare(b.name);
     });
-  }, [search, laneFilter, onlySquadPool, squadProfile]);
+  }, [
+    search,
+    laneFilter,
+    hideUnavailable,
+    banned,
+    picked,
+    globalLockedForCurrentTeam,
+    onlySquadPool,
+    squadProfile,
+    sortBy,
+  ]);
 
   const selectedHero: Hero | undefined = useMemo(
     () => HEROES.find((h) => h.id === selectedHeroId),
@@ -150,22 +185,48 @@ export function HeroPickerGrid({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setOnlySquadPool((v) => !v)}
-          className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors shrink-0 ${
-            onlySquadPool
-              ? "bg-gold-500/20 border-gold-400 text-gold-300"
-              : "bg-obsidian-950/80 border-slate-700/80 text-slate-300 hover:border-slate-500"
-          }`}
-        >
-          <Users className="w-3.5 h-3.5" />
-          <span>My Squad Pool</span>
-        </button>
+        <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap shrink-0">
+          <button
+            type="button"
+            onClick={() => setHideUnavailable((v) => !v)}
+            title="Hide banned, picked, and Global BP locked heroes"
+            className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold border transition-colors shrink-0 ${
+              hideUnavailable
+                ? "bg-sky-500/20 border-sky-400 text-sky-300"
+                : "bg-obsidian-950/80 border-slate-700/80 text-slate-300 hover:border-slate-500"
+            }`}
+          >
+            <EyeOff className="w-3.5 h-3.5" />
+            <span>Available</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSortBy((s) => (s === "tier" ? "alpha" : "tier"))}
+            title="Toggle hero sort order (Tier vs A–Z)"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold border bg-obsidian-950/80 border-slate-700/80 text-slate-300 hover:border-slate-500 transition-colors shrink-0"
+          >
+            <ArrowDownAZ className="w-3.5 h-3.5 text-gold-400" />
+            <span>{sortBy === "tier" ? "Tier" : "A–Z"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setOnlySquadPool((v) => !v)}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors shrink-0 ${
+              onlySquadPool
+                ? "bg-gold-500/20 border-gold-400 text-gold-300"
+                : "bg-obsidian-950/80 border-slate-700/80 text-slate-300 hover:border-slate-500"
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Squad Pool</span>
+          </button>
+        </div>
       </div>
 
       {/* Lane Filter Pills + Color Legend */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+      <div className="flex flex-col gap-2">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
           <button
             type="button"
@@ -224,8 +285,8 @@ export function HeroPickerGrid({
         </div>
       </div>
 
-      {/* Full-Width Hero Grid */}
-      <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-8 xl:grid-cols-10 gap-2 max-h-[48vh] sm:max-h-[460px] overflow-y-auto pt-1.5 px-1 pb-2">
+      {/* Centered Hero Grid */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 max-h-[48vh] lg:max-h-[420px] overflow-y-auto pt-1.5 px-1 pb-2">
         {filteredHeroes.map((hero) => {
           const isBanned = banned.has(hero.id);
           const isPicked = picked.has(hero.id);
@@ -260,12 +321,14 @@ export function HeroPickerGrid({
                 />
               )}
 
-              <HeroAvatar
-                hero={hero}
-                size="md"
-                banned={isBanned}
-                showTier={!disabled}
-              />
+              <div className="transition-transform duration-150 group-hover:scale-105">
+                <HeroAvatar
+                  hero={hero}
+                  size="md"
+                  banned={isBanned}
+                  showTier={!disabled}
+                />
+              </div>
 
               <span className="mt-1.5 text-[11px] font-bold text-slate-100 leading-tight line-clamp-1 w-full">
                 {hero.name}
@@ -303,20 +366,31 @@ export function HeroPickerGrid({
 
       {/* Selected Hero Inspector + Confirm Action Bar */}
       {selectedHero && (
-        <div className="rounded-xl bg-obsidian-950/95 border border-gold-500/35 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          style={{
+            background: `linear-gradient(95deg, ${selectedHero.accentColor}1c 0%, rgba(7, 11, 23, 0.96) 48%)`,
+          }}
+          className="rounded-xl border border-gold-500/40 p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-gold-glow"
+        >
           <div className="flex items-start gap-3 min-w-0">
-            <HeroAvatar hero={selectedHero} size="md" />
+            <HeroAvatar hero={selectedHero} size="md" showTier />
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-1.5">
-                <span className="text-sm font-extrabold text-white">
+                <span className="text-sm font-black text-white">
                   {selectedHero.name}
                 </span>
                 <TierBadge tier={selectedHero.tier} />
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-obsidian-800 text-slate-300">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-obsidian-800/90 border border-slate-700/60 text-slate-200 font-bold">
                   {selectedHero.lanes.join(" / ")}
                 </span>
                 <span className="text-[10px] text-slate-400">
                   {selectedHero.damageType} · {selectedHero.heroClass}
+                </span>
+                <span
+                  title="Power Spikes: Early (0-4m) / Mid (4-10m) / Late (10m+)"
+                  className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-obsidian-950/90 border border-slate-800 text-gold-300 tabular-nums"
+                >
+                  E:{selectedHero.powerSpikes.early} · M:{selectedHero.powerSpikes.mid} · L:{selectedHero.powerSpikes.late}
                 </span>
               </div>
               <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">

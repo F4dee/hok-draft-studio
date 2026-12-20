@@ -35,6 +35,15 @@ const COUNTER_EFFECT_CHIPS = [
   { id: "shield", label: "Shield" },
 ] as const;
 
+const CATEGORY_BAR: Record<ItemCategory, string> = {
+  Physical: "from-orange-500/85 via-amber-400/40 to-transparent",
+  Magical: "from-sky-400/85 via-purple-400/40 to-transparent",
+  Defense: "from-emerald-400/85 via-teal-400/40 to-transparent",
+  Movement: "from-amber-300/85 via-gold-400/40 to-transparent",
+  Jungle: "from-purple-400/85 via-fuchsia-400/40 to-transparent",
+  Roam: "from-gold-400/90 via-amber-400/40 to-transparent",
+};
+
 const CATEGORY_BADGE: Record<ItemCategory, string> = {
   Physical: "bg-orange-500/15 text-orange-300 border-orange-500/40",
   Magical: "bg-sky-500/15 text-sky-300 border-sky-500/40",
@@ -340,12 +349,18 @@ export function MetaExplorer() {
             </div>
 
             {/* Hero Deep Dossier */}
-            <div className="lg:col-span-6 glass-panel rounded-2xl p-4 space-y-4">
-              <div className="flex items-start gap-3">
+            <div className="lg:col-span-6 glass-panel rounded-2xl overflow-hidden">
+              {/* Hero Accent Banner */}
+              <div
+                style={{
+                  background: `radial-gradient(circle at 12% 20%, ${activeHero.accentColor}2e 0%, rgba(8, 13, 27, 0.96) 65%)`,
+                }}
+                className="p-4 border-b border-slate-800/80 flex items-start gap-3.5"
+              >
                 <HeroAvatar hero={activeHero} size="lg" showTier />
-                <div>
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base font-extrabold text-white">
+                    <h3 className="text-base sm:text-lg font-black text-white">
                       {activeHero.name}
                     </h3>
                     <TierBadge tier={activeHero.tier} />
@@ -354,16 +369,16 @@ export function MetaExplorer() {
                     {activeHero.title}
                   </p>
                   <div className="flex flex-wrap gap-1 mt-1.5">
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-obsidian-800 text-slate-200 font-bold">
+                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-obsidian-800/90 border border-slate-700/70 text-slate-100 font-bold">
                       {activeHero.lanes.join(" / ")}
                     </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-obsidian-800 text-slate-300">
+                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-obsidian-800/90 text-slate-300">
                       {activeHero.heroClass} · {activeHero.damageType}
                     </span>
                     {activeHero.archetypes.map((a) => (
                       <span
                         key={a}
-                        className="text-[10px] px-2 py-0.5 rounded bg-gold-500/10 border border-gold-500/30 text-gold-300"
+                        className="text-[10px] px-2 py-0.5 rounded-md bg-gold-500/10 border border-gold-500/30 text-gold-300"
                       >
                         {a}
                       </span>
@@ -372,6 +387,7 @@ export function MetaExplorer() {
                 </div>
               </div>
 
+              <div className="p-4 space-y-4">
               {/* Power Spikes */}
               <div className="grid grid-cols-3 gap-2 text-center">
                 {[
@@ -381,11 +397,44 @@ export function MetaExplorer() {
                 ].map((s) => (
                   <div
                     key={s.label}
-                    className="rounded-xl bg-obsidian-950 border border-slate-800 p-2"
+                    className="rounded-xl bg-obsidian-950/90 border border-slate-800 p-2"
                   >
                     <div className="text-[10px] text-slate-400">{s.label}</div>
-                    <div className="text-sm font-black text-gold-300">
+                    <div className="text-sm font-black text-gold-300 tabular-nums">
                       {s.val}/10
+                    </div>
+                    <div className="h-1 rounded-full bg-slate-800 mt-1 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-gold-500 to-gold-300 rounded-full"
+                        style={{ width: `${s.val * 10}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Compact 6-Stat Hero Profile Bars */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5 rounded-xl bg-obsidian-950/75 border border-slate-800/80 p-2.5">
+                {(
+                  [
+                    { label: "Engage", val: activeHero.ratings.engage, col: "bg-amber-400" },
+                    { label: "Hard CC", val: activeHero.ratings.cc, col: "bg-sky-400" },
+                    { label: "Burst", val: activeHero.ratings.burst, col: "bg-rose-400" },
+                    { label: "DPS", val: activeHero.ratings.sustainedDps, col: "bg-orange-400" },
+                    { label: "Frontline", val: activeHero.ratings.durability, col: "bg-emerald-400" },
+                    { label: "Mobility", val: activeHero.ratings.mobility, col: "bg-purple-400" },
+                  ] as const
+                ).map((st) => (
+                  <div key={st.label} className="space-y-0.5">
+                    <div className="flex items-center justify-between text-[10px]">
+                      <span className="text-slate-400 font-semibold">{st.label}</span>
+                      <span className="text-slate-200 font-bold tabular-nums">{st.val}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${st.col}`}
+                        style={{ width: `${st.val * 10}%` }}
+                      />
                     </div>
                   </div>
                 ))}
@@ -534,6 +583,7 @@ export function MetaExplorer() {
                   })}
                 </div>
               </div>
+              </div>
             </div>
           </div>
         </>
@@ -630,7 +680,11 @@ export function MetaExplorer() {
             </div>
 
             {/* Active Item Inspector */}
-            <div className="lg:col-span-5 glass-panel rounded-2xl p-4 space-y-4">
+            <div className="lg:col-span-5 glass-panel rounded-2xl overflow-hidden">
+              <div
+                className={`h-1 w-full bg-gradient-to-r ${CATEGORY_BAR[activeItem.category]}`}
+              />
+              <div className="p-4 space-y-4">
               <div className="flex items-start gap-3">
                 <ItemIcon item={activeItem} size="lg" />
                 <div className="min-w-0">
@@ -706,6 +760,7 @@ export function MetaExplorer() {
                     drafting into matching enemy win conditions ({activeItem.counterTag}).
                   </p>
                 )}
+              </div>
               </div>
             </div>
           </div>

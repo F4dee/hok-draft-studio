@@ -47,10 +47,19 @@ export function TeamDraftColumn({
 
   return (
     <div
-      className={`glass-panel rounded-2xl p-3 border ${accentBorder} ${
+      className={`glass-panel rounded-2xl overflow-hidden border ${accentBorder} ${
         isActiveTeam ? activeRing : ""
       } transition-all`}
     >
+      {/* Top Team Accent Bar */}
+      <div
+        className={`h-1 w-full bg-gradient-to-r ${
+          isBlue
+            ? "from-blue-500/85 via-sky-400/50 to-transparent"
+            : "from-rose-500/85 via-red-400/50 to-transparent"
+        }`}
+      />
+      <div className="p-3">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -189,25 +198,49 @@ export function TeamDraftColumn({
           return (
             <div
               key={slot.heroId}
-              className={`flex items-center justify-between gap-2 px-2.5 ${
+              style={{
+                background: `linear-gradient(90deg, ${hero.accentColor}16 0%, rgba(12, 18, 34, 0.94) 55%)`,
+              }}
+              className={`relative overflow-hidden flex items-center justify-between gap-2 pl-3.5 pr-2.5 ${
                 compact ? "py-1.5" : "py-2"
-              } rounded-xl bg-obsidian-900/90 border border-slate-700/60 hover:border-gold-500/40 transition-colors`}
+              } rounded-xl border border-slate-700/65 hover:border-gold-400/50 transition-all`}
             >
+              {/* Subtle Team Side Vertical Accent Bar */}
+              <span
+                className={`absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full ${
+                  isBlue ? "bg-blueTeam-400" : "bg-redTeam-400"
+                }`}
+              />
               <button
                 type="button"
                 onClick={() => onInspectHero?.(hero.id)}
-                className="flex items-center gap-2.5 min-w-0 text-left flex-1"
+                className="flex items-center gap-2.5 min-w-0 text-left flex-1 group"
               >
-                <HeroAvatar hero={hero} size="sm" />
+                <div className="transition-transform group-hover:scale-105">
+                  <HeroAvatar hero={hero} size="sm" />
+                </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-white truncate">
+                    <span className="text-xs font-extrabold text-white truncate">
                       {hero.name}
                     </span>
                     <TierBadge tier={hero.tier} />
                   </div>
                   <p className="text-[10px] text-slate-400 truncate">
-                    {hero.heroClass} · {hero.damageType}
+                    {hero.heroClass} ·{" "}
+                    <span
+                      className={
+                        hero.damageType === "Physical"
+                          ? "text-orange-400/90"
+                          : hero.damageType === "Magical"
+                          ? "text-sky-400/90"
+                          : hero.damageType === "True"
+                          ? "text-amber-300/90"
+                          : "text-purple-400/90"
+                      }
+                    >
+                      {hero.damageType}
+                    </span>
                   </p>
                 </div>
               </button>
@@ -216,7 +249,7 @@ export function TeamDraftColumn({
               <div className="flex items-center gap-1 shrink-0">
                 <LaneIcon
                   lane={slot.assignedLane}
-                  className="w-3.5 h-3.5 text-gold-400"
+                  className="hidden xl:block w-3.5 h-3.5 text-gold-400"
                 />
                 <select
                   name={`lane-${side}-${hero.id}`}
@@ -264,6 +297,7 @@ export function TeamDraftColumn({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

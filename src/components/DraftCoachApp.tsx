@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   BarChart3,
@@ -10,7 +10,9 @@ import {
   FastForward,
   ImageDown,
   Lock,
+  Map as MapIcon,
   RotateCcw,
+  Save,
   Shield,
   Swords,
   Undo2,
@@ -21,7 +23,10 @@ import {
   DraftState,
   GlobalBpRule,
   Lane,
+  SavedDraftRecord,
+  SavedMapRecord,
   SquadProfile,
+  TacticalMapState,
   TeamSide,
 } from "@/lib/types";
 import {
@@ -65,8 +70,26 @@ import { SquadManager } from "@/components/SquadManager";
 import { MetaExplorer } from "@/components/MetaExplorer";
 import { GlobalBpSeriesBar } from "@/components/GlobalBpSeriesBar";
 import { DraftTimer } from "@/components/DraftTimer";
+import {
+  createInitialMapState,
+  syncDraftHeroesIntoMapState,
+  TacticalMapBoard,
+} from "@/components/TacticalMapBoard";
+import { SavedLibraryModal } from "@/components/SavedLibraryModal";
+import {
+  createSavedDraftRecord,
+  createSavedMapRecord,
+  loadAutosavedDraft,
+  loadAutosavedMap,
+  loadSavedDrafts,
+  loadSavedMaps,
+  persistSavedDrafts,
+  persistSavedMaps,
+  saveAutosavedDraft,
+  saveAutosavedMap,
+} from "@/lib/saveStore";
 
-type ActiveTab = "draft" | "analysis" | "squad" | "meta";
+type ActiveTab = "draft" | "analysis" | "map" | "squad" | "meta";
 
 export function DraftCoachApp() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("draft");
@@ -82,6 +105,18 @@ export function DraftCoachApp() {
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
 
+  // Lifted Tactical Map state (persists across tab switches & reloads)
+  const [mapState, setMapState] = useState<TacticalMapState>(() =>
+    createInitialMapState([], [], "level-1")
+  );
+
+  // Saved Drafts & Map Playbooks library
+  const [savedDrafts, setSavedDrafts] = useState<SavedDraftRecord[]>([]);
+  const [savedMaps, setSavedMaps] = useState<SavedMapRecord[]>([]);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [saveModalTab, setSaveModalTab] = useState<"drafts" | "maps">("drafts");
+  const hydratedRef = useRef(false);
+
   // Squad profiles
   const [squadProfiles, setSquadProfiles] = useState<SquadProfile[]>(
     DEFAULT_SQUAD_PROFILES
@@ -90,10 +125,26 @@ export function DraftCoachApp() {
     DEFAULT_SQUAD_PROFILES[0].id
   );
 
-  // Hydrate persisted squad settings & register Service Worker
+  // Hydrate persisted squad settings, auto-saved session, saved library & register Service Worker
   useEffect(() => {
     setSquadProfiles(loadSquadProfiles());
     setActiveSquadId(loadActiveSquadId());
+    setSavedDrafts(loadSavedDrafts());
+    setSavedMaps(loadSavedMaps());
+
+    const restoredDraft = loadAutosavedDraft();
+    if (restoredDraft) {
+      prevPicksSigRef.current = [
+        ...restoredDraft.bluePicks.map((p) => `b:${p.assignedLane}:${p.heroId}`),
+        ...restoredDraft.redPicks.map((p) => `r:${p.assignedLane}:${p.heroId}`),
+      ].join("|");
+      setDraftState(restoredDraft);
+    }
+    const restoredMap = loadAutosavedMap();
+    if (restoredMap) {
+      setMapState(restoredMap);
+    }
+    hydratedRef.current = true;
 
     if (
       "serviceWorker" in navigator &&
@@ -106,6 +157,41 @@ export function DraftCoachApp() {
       });
     }
   }, []);
+
+  // Auto-save live draft & map whenever they change after hydration
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    saveAutosavedDraft(draftState);
+  }, [draftState]);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    saveAutosavedMap(mapState);
+  }, [mapState]);
+
+  // Sync live draft heroes into tactical map tokens whenever draft picks change
+  const draftPicksSignature = useMemo(
+    () =>
+      [
+        ...draftState.bluePicks.map((p) => `b:${p.assignedLane}:${p.heroId}`),
+        ...draftState.redPicks.map((p) => `r:${p.assignedLane}:${p.heroId}`),
+      ].join("|"),
+    [draftState.bluePicks, draftState.redPicks]
+  );
+  const prevPicksSigRef = useRef<string>("");
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    if (prevPicksSigRef.current === draftPicksSignature) return;
+    prevPicksSigRef.current = draftPicksSignature;
+    setMapState((prev) =>
+      syncDraftHeroesIntoMapState(
+        prev,
+        draftState.bluePicks,
+        draftState.redPicks
+      )
+    );
+  }, [draftPicksSignature, draftState.bluePicks, draftState.redPicks]);
 
   const activeSquad = useMemo(
     () =>
@@ -219,20 +305,114 @@ export function DraftCoachApp() {
     saveActiveSquadId(id);
   };
 
+  // --- Save / Load Library Handlers ---
+  const openSaveModal = (tab: "drafts" | "maps") => {
+    setSaveModalTab(tab);
+    setSaveModalOpen(true);
+  };
+
+  const handleSaveDraft = (name: string, includeMap: boolean) => {
+    const rec = createSavedDraftRecord(
+      name,
+      draftState,
+      includeMap ? mapState : undefined
+    );
+    setSavedDrafts((prev) => {
+      const next = [rec, ...prev];
+      persistSavedDrafts(next);
+      return next;
+    });
+  };
+
+  const handleLoadDraft = (rec: SavedDraftRecord) => {
+    const clonedDraft = JSON.parse(JSON.stringify(rec.draftState)) as DraftState;
+    setDraftState(clonedDraft);
+    setSelectedHeroId(null);
+    if (rec.mapState) {
+      const clonedMap = JSON.parse(
+        JSON.stringify(rec.mapState)
+      ) as TacticalMapState;
+      prevPicksSigRef.current = [
+        ...clonedDraft.bluePicks.map((p) => `b:${p.assignedLane}:${p.heroId}`),
+        ...clonedDraft.redPicks.map((p) => `r:${p.assignedLane}:${p.heroId}`),
+      ].join("|");
+      setMapState(clonedMap);
+    }
+    setActiveTab("draft");
+  };
+
+  const handleDeleteDraft = (id: string) => {
+    setSavedDrafts((prev) => {
+      const next = prev.filter((r) => r.id !== id);
+      persistSavedDrafts(next);
+      return next;
+    });
+  };
+
+  const handleSaveMap = (name: string) => {
+    const rec = createSavedMapRecord(name, blueTeamName, redTeamName, mapState);
+    setSavedMaps((prev) => {
+      const next = [rec, ...prev];
+      persistSavedMaps(next);
+      return next;
+    });
+  };
+
+  const handleLoadMap = (rec: SavedMapRecord) => {
+    const clonedMap = JSON.parse(JSON.stringify(rec.mapState)) as TacticalMapState;
+    setMapState(clonedMap);
+    setActiveTab("map");
+  };
+
+  const handleDeleteMap = (id: string) => {
+    setSavedMaps((prev) => {
+      const next = prev.filter((r) => r.id !== id);
+      persistSavedMaps(next);
+      return next;
+    });
+  };
+
+  const handleImportLibrary = (
+    importedDrafts: SavedDraftRecord[],
+    importedMaps: SavedMapRecord[]
+  ) => {
+    if (importedDrafts.length > 0) {
+      setSavedDrafts((prev) => {
+        const existingIds = new Set(prev.map((d) => d.id));
+        const merged = [
+          ...importedDrafts.filter((d) => !existingIds.has(d.id)),
+          ...prev,
+        ];
+        persistSavedDrafts(merged);
+        return merged;
+      });
+    }
+    if (importedMaps.length > 0) {
+      setSavedMaps((prev) => {
+        const existingIds = new Set(prev.map((m) => m.id));
+        const merged = [
+          ...importedMaps.filter((m) => !existingIds.has(m.id)),
+          ...prev,
+        ];
+        persistSavedMaps(merged);
+        return merged;
+      });
+    }
+  };
+
   const maxBansPerTeam = getMaxBansPerTeam(draftState.mode);
-  const progressPct = Math.round(
-    (draftState.currentStepIndex / steps.length) * 100
-  );
+  const totalLockedPicks =
+    draftState.bluePicks.length + draftState.redPicks.length;
   const timerStepKey = `${draftState.mode}-${draftState.gameNumber}-${draftState.currentStepIndex}`;
 
   return (
     <div className="min-h-screen hok-bg flex flex-col pb-20 lg:pb-6">
       {/* Top Esports Navigation Header */}
-      <header className="sticky top-0 z-40 bg-obsidian-950/90 backdrop-blur-md border-b border-slate-800/80">
+      <header className="sticky top-0 z-40 bg-obsidian-950/92 backdrop-blur-xl border-b border-slate-800/80 relative">
         <div className="max-w-[1560px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand */}
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-obsidian-900 border border-gold-400/50 p-1.5 flex items-center justify-center shadow-gold-glow shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-obsidian-800 to-obsidian-950 border border-gold-400/55 p-1.5 flex items-center justify-center shadow-gold-glow shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/icons/hok-logo.png"
@@ -245,22 +425,23 @@ export function DraftCoachApp() {
                 <h1 className="text-sm sm:text-base font-black tracking-tight text-white">
                   HoK Draft Studio
                 </h1>
-                <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-gold-500/20 border border-gold-400/40 text-gold-300">
+                <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md bg-gold-500/20 border border-gold-400/40 text-gold-300">
                   Global
                 </span>
               </div>
               <p className="text-[10px] text-slate-400 hidden sm:block">
-                {META_DATASET.patchVersion} · Pick/Ban Simulator, Global BP & Comp Analyzer
+                {META_DATASET.patchVersion} · 117 Heroes · 72 Items · 6/8/10 Bans & Global BP
               </p>
             </div>
           </div>
 
           {/* Desktop Primary Tabs */}
-          <nav className="hidden lg:flex items-center gap-1 bg-obsidian-900/90 border border-slate-800 p-1 rounded-xl">
+          <nav className="hidden lg:flex items-center gap-1 bg-obsidian-900/95 border border-slate-800/90 p-1 rounded-xl shadow-inner">
             {(
               [
                 { id: "draft", label: "Live Draft Studio", icon: Swords },
                 { id: "analysis", label: "Comp & Matchups", icon: BarChart3 },
+                { id: "map", label: "Map Coach", icon: MapIcon },
                 { id: "squad", label: "Squad & Hero Pool", icon: Users },
                 { id: "meta", label: "Global Meta Guide", icon: BookOpen },
               ] as const
@@ -274,25 +455,38 @@ export function DraftCoachApp() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     isActive
-                      ? "bg-gold-500 text-obsidian-950 shadow"
-                      : "text-slate-300 hover:text-white hover:bg-obsidian-800"
+                      ? "bg-gradient-to-b from-gold-400 to-gold-500 text-obsidian-950 shadow-gold-glow"
+                      : "text-slate-300 hover:text-white hover:bg-obsidian-800/80"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{tab.label}</span>
+                  {tab.id === "analysis" && totalLockedPicks > 0 && (
+                    <span
+                      className={`text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none ${
+                        isActive
+                          ? "bg-obsidian-950/20 text-obsidian-950"
+                          : totalLockedPicks === 10
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : "bg-slate-700/80 text-slate-300"
+                      }`}
+                    >
+                      {totalLockedPicks}/10
+                    </span>
+                  )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Right Controls: Mode, Global BP, Side, Install */}
+          {/* Right Controls: Mode, Global BP, Side */}
           <div className="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
             <select
               name="draftMode"
               aria-label="Draft Mode"
               value={draftState.mode}
               onChange={(e) => handleModeChange(e.target.value as DraftMode)}
-              className="flex-1 sm:flex-none min-w-0 bg-obsidian-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-100 focus:outline-none focus:border-gold-400 cursor-pointer"
+              className="flex-1 sm:flex-none min-w-0 h-8 bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700/80 rounded-xl px-2.5 text-[11px] font-bold text-slate-100 focus:outline-none focus:border-gold-400 cursor-pointer transition-colors"
             >
               <option value="ranked-6ban">Ranked (6 Bans)</option>
               <option value="tournament-bp">Custom / Tournament (8 Bans)</option>
@@ -303,10 +497,10 @@ export function DraftCoachApp() {
               type="button"
               onClick={handleToggleGlobalBp}
               title="Enable multi-game Global Ban/Pick (Fearless Draft) hero lockouts"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition-all ${
+              className={`h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-[11px] font-extrabold border transition-all ${
                 draftState.globalBpEnabled
                   ? "bg-amber-500/20 border-amber-400 text-amber-300 shadow-gold-glow"
-                  : "bg-obsidian-900 border-slate-700/80 text-slate-300 hover:border-slate-500"
+                  : "bg-obsidian-900 hover:bg-obsidian-800 border-slate-700/80 text-slate-300 hover:border-slate-500"
               }`}
             >
               <Lock className="w-3 h-3" />
@@ -322,7 +516,7 @@ export function DraftCoachApp() {
               onChange={(e) =>
                 handleSideChange(e.target.value as TeamSide | "both")
               }
-              className="bg-obsidian-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-100 focus:outline-none focus:border-gold-400 cursor-pointer"
+              className="h-8 bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700/80 rounded-xl px-2.5 text-[11px] font-bold text-slate-100 focus:outline-none focus:border-gold-400 cursor-pointer transition-colors"
             >
               <option value="blue">My Side: Blue</option>
               <option value="red">My Side: Red</option>
@@ -330,10 +524,12 @@ export function DraftCoachApp() {
             </select>
           </div>
         </div>
+        {/* Subtle Gold Bottom Hairline Accent */}
+        <div className="h-px w-full bg-gradient-to-r from-transparent via-gold-500/35 to-transparent" />
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 max-w-[1560px] w-full mx-auto px-3 sm:px-5 pt-3 sm:pt-4 space-y-3 sm:space-y-4">
+      <main className="flex-1 max-w-[1640px] w-full mx-auto px-3 sm:px-5 pt-3 sm:pt-4 space-y-3">
         {/* Global Turn, Timer & Export Command Bar */}
         {activeTab === "draft" && (
           <div className="glass-panel rounded-2xl p-3 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
@@ -355,23 +551,62 @@ export function DraftCoachApp() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   {draftState.globalBpEnabled && (
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300">
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300">
                       Game {draftState.gameNumber}/{draftState.maxGames}
                       {ultimateBattle ? " · ULTIMATE BATTLE (All Unlocked)" : ""}
                     </span>
                   )}
                   <span className="text-xs text-slate-300 truncate">
-                    {blueTeamName} {comparison.blueWinProb}% · {redTeamName}{" "}
-                    {100 - comparison.blueWinProb}% · Step{" "}
-                    {Math.min(draftState.currentStepIndex + 1, steps.length)}/
-                    {steps.length}
+                    <span className="text-blueTeam-400 font-bold">
+                      {blueTeamName} {comparison.blueWinProb}%
+                    </span>{" "}
+                    ·{" "}
+                    <span className="text-redTeam-400 font-bold">
+                      {redTeamName} {100 - comparison.blueWinProb}%
+                    </span>{" "}
+                    ·{" "}
+                    <span className="text-slate-400 tabular-nums">
+                      Step {Math.min(draftState.currentStepIndex + 1, steps.length)}/
+                      {steps.length}
+                    </span>
                   </span>
                 </div>
-                <div className="w-full max-w-xs h-1.5 rounded-full bg-obsidian-950 overflow-hidden mt-1.5">
-                  <div
-                    className="h-full bg-gradient-to-r from-blueTeam-500 via-gold-400 to-redTeam-500 transition-all duration-300"
-                    style={{ width: `${progressPct}%` }}
-                  />
+                {/* Visual Step-by-Step Ban/Pick Timeline */}
+                <div
+                  className="flex items-center gap-1 mt-1.5 max-w-sm"
+                  aria-label="Draft step progress"
+                >
+                  {steps.map((s) => {
+                    const done = s.index < draftState.currentStepIndex;
+                    const active = s.index === draftState.currentStepIndex;
+                    const color =
+                      s.action === "ban"
+                        ? done
+                          ? "bg-red-500/75"
+                          : active
+                          ? "bg-amber-400 ring-2 ring-amber-400/40"
+                          : "bg-slate-800"
+                        : s.team === "blue"
+                        ? done
+                          ? "bg-blueTeam-400"
+                          : active
+                          ? "bg-blue-300 ring-2 ring-blue-400/50"
+                          : "bg-slate-800"
+                        : done
+                        ? "bg-redTeam-400"
+                        : active
+                        ? "bg-rose-300 ring-2 ring-rose-400/50"
+                        : "bg-slate-800";
+                    return (
+                      <span
+                        key={s.index}
+                        title={s.label}
+                        className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${color} ${
+                          active ? "scale-y-125" : ""
+                        }`}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -391,6 +626,18 @@ export function DraftCoachApp() {
                   <span>Swap</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => openSaveModal("drafts")}
+                title="Save or load drafts & tactical map playbooks"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-700 border border-gold-500/40 text-[11px] font-bold text-gold-300"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>
+                  Save{savedDrafts.length > 0 ? ` (${savedDrafts.length})` : ""}
+                </span>
+              </button>
 
               <button
                 type="button"
@@ -519,9 +766,9 @@ export function DraftCoachApp() {
           />
         )}
 
-        {/* MOBILE Compact Draft Strip */}
+        {/* MOBILE Sticky Compact Draft Strip */}
         {activeTab === "draft" && (
-          <div className="lg:hidden">
+          <div className="lg:hidden sticky top-[60px] z-30">
             <CompactMobileDraftStrip
               blueTeamName={blueTeamName}
               redTeamName={redTeamName}
@@ -536,14 +783,14 @@ export function DraftCoachApp() {
           </div>
         )}
 
-        {/* TAB: LIVE DRAFT STUDIO */}
+        {/* TAB: LIVE DRAFT STUDIO — Classic 3-Column Pro Esports Layout (Blue Left | Hero Picker Center | Red Right) */}
         {activeTab === "draft" && (
-          <div className="space-y-4">
-            {/* Blue vs Red Draft Board (always visible on desktop; collapsible on mobile for instant hero picking) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+            {/* LEFT: Blue Side Draft Column (sticky on desktop; collapsible on mobile) */}
             <div
               className={`${
-                mobileBoardExpanded ? "grid" : "hidden lg:grid"
-              } grid-cols-1 lg:grid-cols-2 gap-3`}
+                mobileBoardExpanded ? "block" : "hidden lg:block"
+              } lg:col-span-3 lg:sticky lg:top-[68px]`}
             >
               <TeamDraftColumn
                 side="blue"
@@ -558,6 +805,25 @@ export function DraftCoachApp() {
                 onInspectHero={(id) => setSelectedHeroId(id)}
                 compact
               />
+            </div>
+
+            {/* MIDDLE: Hero Picker Grid + Selected Hero Inspector */}
+            <div className="lg:col-span-6 order-last lg:order-none">
+              <HeroPickerGrid
+                draftState={draftState}
+                squadProfile={activeSquad}
+                selectedHeroId={selectedHeroId}
+                onSelectHero={setSelectedHeroId}
+                onConfirmHero={handleConfirmHero}
+              />
+            </div>
+
+            {/* RIGHT: Red Side Draft Column (sticky on desktop; collapsible on mobile) */}
+            <div
+              className={`${
+                mobileBoardExpanded ? "block" : "hidden lg:block"
+              } lg:col-span-3 lg:sticky lg:top-[68px]`}
+            >
               <TeamDraftColumn
                 side="red"
                 teamName={redTeamName}
@@ -572,72 +838,117 @@ export function DraftCoachApp() {
                 compact
               />
             </div>
-
-            {/* Full-Width Hero Picker */}
-            <HeroPickerGrid
-              draftState={draftState}
-              squadProfile={activeSquad}
-              selectedHeroId={selectedHeroId}
-              onSelectHero={setSelectedHeroId}
-              onConfirmHero={handleConfirmHero}
-            />
           </div>
         )}
 
         {/* TAB: COMP & MATCHUP ANALYSIS */}
         {activeTab === "analysis" && (
-          <CompAnalyzer
-            comparison={comparison}
-            blueTeamName={blueTeamName}
-            redTeamName={redTeamName}
-          />
+          <div className="tab-enter">
+            <CompAnalyzer
+              comparison={comparison}
+              bluePicks={draftState.bluePicks}
+              redPicks={draftState.redPicks}
+              blueTeamName={blueTeamName}
+              redTeamName={redTeamName}
+              onGoToDraft={() => setActiveTab("draft")}
+            />
+          </div>
+        )}
+
+        {/* TAB: TACTICAL MAP COACH */}
+        {activeTab === "map" && (
+          <div className="tab-enter">
+            <TacticalMapBoard
+              bluePicks={draftState.bluePicks}
+              redPicks={draftState.redPicks}
+              blueTeamName={blueTeamName}
+              redTeamName={redTeamName}
+              mapState={mapState}
+              onChangeMapState={setMapState}
+              savedMaps={savedMaps}
+              onOpenSaveModal={() => openSaveModal("maps")}
+              onLoadSavedMap={handleLoadMap}
+            />
+          </div>
         )}
 
         {/* TAB: SQUAD & HERO POOL */}
         {activeTab === "squad" && (
-          <SquadManager
-            profiles={squadProfiles}
-            activeSquadId={activeSquadId}
-            onSelectActiveSquad={handleSelectActiveSquad}
-            onUpdateProfiles={handleUpdateSquads}
-          />
+          <div className="tab-enter">
+            <SquadManager
+              profiles={squadProfiles}
+              activeSquadId={activeSquadId}
+              onSelectActiveSquad={handleSelectActiveSquad}
+              onUpdateProfiles={handleUpdateSquads}
+            />
+          </div>
         )}
 
         {/* TAB: META GUIDE */}
-        {activeTab === "meta" && <MetaExplorer />}
+        {activeTab === "meta" && (
+          <div className="tab-enter">
+            <MetaExplorer />
+          </div>
+        )}
       </main>
 
-      {/* Footer Credit & Discord Contact */}
-      <footer className="max-w-[1560px] w-full mx-auto px-3 sm:px-5 pt-4 pb-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-400 border-t border-slate-800/60 mt-4">
-        <span>
-          Made by <span className="font-extrabold text-gold-300">F4deee</span>
-        </span>
-        <span className="text-slate-700">·</span>
-        <a
-          href="https://discord.com/users/1383277416692322434"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 font-semibold transition-colors"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            className="w-3.5 h-3.5 shrink-0"
-            aria-hidden="true"
+      {/* Footer Credit, Discord Contact & Unofficial Disclaimer */}
+      <footer className="max-w-[1560px] w-full mx-auto px-3 sm:px-5 pt-4 pb-3 flex flex-col items-center justify-center gap-1.5 text-[11px] text-slate-400 border-t border-slate-800/60 mt-4">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <span>
+            Made by <span className="font-extrabold text-gold-300">F4deee</span>
+          </span>
+          <span className="text-slate-700">·</span>
+          <a
+            href="https://discord.com/users/1383277416692322434"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 font-semibold transition-colors"
           >
-            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-          </svg>
-          <span>Discord</span>
-        </a>
+            <svg
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="w-3.5 h-3.5 shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+            </svg>
+            <span>Discord</span>
+          </a>
+        </div>
+        <p className="text-[10px] text-slate-500 text-center max-w-2xl">
+          Unofficial fan-made drafting tool. Not affiliated with or endorsed by Tencent, TiMi Studio Group, or Level Infinite.
+        </p>
       </footer>
+
+      {/* Saved Drafts & Map Playbooks Modal */}
+      <SavedLibraryModal
+        open={saveModalOpen}
+        initialTab={saveModalTab}
+        onClose={() => setSaveModalOpen(false)}
+        draftState={draftState}
+        mapState={mapState}
+        blueTeamName={blueTeamName}
+        redTeamName={redTeamName}
+        savedDrafts={savedDrafts}
+        savedMaps={savedMaps}
+        onSaveDraft={handleSaveDraft}
+        onLoadDraft={handleLoadDraft}
+        onDeleteDraft={handleDeleteDraft}
+        onSaveMap={handleSaveMap}
+        onLoadMap={handleLoadMap}
+        onDeleteMap={handleDeleteMap}
+        onImportLibrary={handleImportLibrary}
+      />
 
       {/* Mobile Fixed Bottom App Navigation Bar */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-obsidian-950/95 backdrop-blur-lg border-t border-slate-800 pb-safe">
-        <div className="grid grid-cols-4 px-1 pt-1.5">
+        <div className="grid grid-cols-5 px-1 pt-1.5">
           {(
             [
               { id: "draft", label: "Draft", icon: Swords },
               { id: "analysis", label: "Analysis", icon: BarChart3 },
+              { id: "map", label: "Map", icon: MapIcon },
               { id: "squad", label: "Squad", icon: Shield },
               { id: "meta", label: "Meta", icon: BookOpen },
             ] as const
