@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowDownAZ,
   Check,
@@ -44,6 +45,11 @@ export function HeroPickerGrid({
   const [onlySquadPool, setOnlySquadPool] = useState(false);
   const [hideUnavailable, setHideUnavailable] = useState(false);
   const [sortBy, setSortBy] = useState<"tier" | "alpha">("tier");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const currentStep = getCurrentStep(draftState);
   const { banned, picked, globalLockedForCurrentTeam } = useMemo(
@@ -285,8 +291,8 @@ export function HeroPickerGrid({
         </div>
       </div>
 
-      {/* Centered Hero Grid */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 max-h-[48vh] lg:max-h-[420px] overflow-y-auto pt-1.5 px-1 pb-2">
+      {/* Centered Hero Grid — single smooth page scroll on mobile, fixed scroll container on desktop */}
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 lg:max-h-[420px] lg:overflow-y-auto pt-1.5 px-1 pb-2">
         {filteredHeroes.map((hero) => {
           const isBanned = banned.has(hero.id);
           const isPicked = picked.has(hero.id);
@@ -480,111 +486,114 @@ export function HeroPickerGrid({
         </div>
       )}
 
-      {/* Mobile & Tablet Floating Thumb-Zone Confirm Bar (Zero Scrolling!) */}
-      {selectedHero && (
-        <div
-          style={{
-            bottom: "calc(60px + env(safe-area-inset-bottom, 0px))",
-          }}
-          className="lg:hidden fixed inset-x-0 z-40 px-2.5 pointer-events-none"
-        >
+      {/* Mobile & Tablet True-Viewport Floating Hover Dock (Portaled to document.body so it ALWAYS hovers & follows scroll!) */}
+      {mounted &&
+        selectedHero &&
+        createPortal(
           <div
             style={{
-              background: `linear-gradient(100deg, ${selectedHero.accentColor}26 0%, rgba(5, 8, 17, 0.97) 52%)`,
+              bottom: "calc(68px + env(safe-area-inset-bottom, 0px))",
             }}
-            className="pointer-events-auto max-w-xl mx-auto rounded-2xl border border-gold-400/60 p-2.5 shadow-[0_-6px_30px_rgba(0,0,0,0.85)] backdrop-blur-xl space-y-2"
+            className="lg:hidden fixed inset-x-0 z-50 px-3 pointer-events-none"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <HeroAvatar hero={selectedHero} size="sm" showTier />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-black text-white truncate">
-                      {selectedHero.name}
-                    </span>
-                    <TierBadge tier={selectedHero.tier} />
-                    <span className="text-[10px] text-slate-300 font-semibold truncate">
-                      {selectedHero.lanes.map((l) => LANE_SHORT[l]).join("/")}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                    <span className="text-[9px] font-bold text-gold-300 tabular-nums">
-                      E:{selectedHero.powerSpikes.early} M:{selectedHero.powerSpikes.mid} L:{selectedHero.powerSpikes.late}
-                    </span>
-                    {liveMatchups &&
-                      liveMatchups.countersEnemy.slice(0, 1).map(({ hero }) => (
-                        <span
-                          key={`mc-${hero.id}`}
-                          className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300"
-                        >
-                          Counters {hero.name}
-                        </span>
-                      ))}
-                    {liveMatchups &&
-                      liveMatchups.counteredByEnemy.slice(0, 1).map(({ hero }) => (
-                        <span
-                          key={`mcb-${hero.id}`}
-                          className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300"
-                        >
-                          Weak vs {hero.name}
-                        </span>
-                      ))}
-                    {liveMatchups &&
-                      liveMatchups.synergiesWithAlly.slice(0, 1).map(({ hero }) => (
-                        <span
-                          key={`msyn-${hero.id}`}
-                          className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300"
-                        >
-                          + {hero.name}
-                        </span>
-                      ))}
+            <div
+              style={{
+                background: `linear-gradient(100deg, ${selectedHero.accentColor}2e 0%, rgba(7, 11, 23, 0.96) 54%)`,
+              }}
+              className="dock-float-in pointer-events-auto max-w-xl mx-auto rounded-2xl border border-gold-400/70 p-2.5 shadow-[0_12px_36px_rgba(0,0,0,0.85),0_0_24px_rgba(245,158,11,0.18)] backdrop-blur-xl ring-1 ring-white/10 transition-transform duration-150 hover:-translate-y-0.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <HeroAvatar hero={selectedHero} size="sm" showTier />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-black text-white truncate">
+                        {selectedHero.name}
+                      </span>
+                      <TierBadge tier={selectedHero.tier} />
+                      <span className="text-[10px] text-slate-300 font-semibold truncate">
+                        {selectedHero.lanes.map((l) => LANE_SHORT[l]).join("/")}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      <span className="text-[9px] font-bold text-gold-300 tabular-nums">
+                        E:{selectedHero.powerSpikes.early} M:{selectedHero.powerSpikes.mid} L:{selectedHero.powerSpikes.late}
+                      </span>
+                      {liveMatchups &&
+                        liveMatchups.countersEnemy.slice(0, 1).map(({ hero }) => (
+                          <span
+                            key={`mc-${hero.id}`}
+                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300"
+                          >
+                            Counters {hero.name}
+                          </span>
+                        ))}
+                      {liveMatchups &&
+                        liveMatchups.counteredByEnemy.slice(0, 1).map(({ hero }) => (
+                          <span
+                            key={`mcb-${hero.id}`}
+                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300"
+                          >
+                            Weak vs {hero.name}
+                          </span>
+                        ))}
+                      {liveMatchups &&
+                        liveMatchups.synergiesWithAlly.slice(0, 1).map(({ hero }) => (
+                          <span
+                            key={`msyn-${hero.id}`}
+                            className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300"
+                          >
+                            + {hero.name}
+                          </span>
+                        ))}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {currentStep ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {currentStep ? (
+                    <button
+                      type="button"
+                      disabled={!selectedCheck.selectable}
+                      onClick={() => onConfirmHero(selectedHero.id)}
+                      className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wide transition-all ${
+                        !selectedCheck.selectable
+                          ? "bg-slate-800 text-slate-500 cursor-not-allowed"
+                          : currentStep.action === "ban"
+                          ? "bg-red-600 active:bg-red-500 text-white shadow-red-glow"
+                          : currentStep.team === "blue"
+                          ? "bg-blueTeam-600 active:bg-blueTeam-500 text-white shadow-blue-glow"
+                          : "bg-redTeam-600 active:bg-redTeam-500 text-white shadow-red-glow"
+                      }`}
+                    >
+                      <Check className="w-4 h-4 shrink-0" />
+                      <span>
+                        {selectedCheck.selectable
+                          ? currentStep.action === "ban"
+                            ? `Ban (${currentStep.team === "blue" ? "Blue" : "Red"})`
+                            : `Lock (${currentStep.team === "blue" ? "Blue" : "Red"})`
+                          : "Locked"}
+                      </span>
+                    </button>
+                  ) : (
+                    <span className="text-[10px] font-bold text-gold-300 px-2.5 py-1.5 rounded-lg bg-gold-500/10 border border-gold-500/30">
+                      Done
+                    </span>
+                  )}
                   <button
                     type="button"
-                    disabled={!selectedCheck.selectable}
-                    onClick={() => onConfirmHero(selectedHero.id)}
-                    className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wide transition-all ${
-                      !selectedCheck.selectable
-                        ? "bg-slate-800 text-slate-500 cursor-not-allowed"
-                        : currentStep.action === "ban"
-                        ? "bg-red-600 active:bg-red-500 text-white shadow-red-glow"
-                        : currentStep.team === "blue"
-                        ? "bg-blueTeam-600 active:bg-blueTeam-500 text-white shadow-blue-glow"
-                        : "bg-redTeam-600 active:bg-redTeam-500 text-white shadow-red-glow"
-                    }`}
+                    aria-label="Clear selected hero"
+                    onClick={() => onSelectHero(null)}
+                    className="p-2 rounded-xl bg-obsidian-900/90 border border-slate-700 text-slate-400 hover:text-white"
                   >
-                    <Check className="w-4 h-4 shrink-0" />
-                    <span>
-                      {selectedCheck.selectable
-                        ? currentStep.action === "ban"
-                          ? `Ban (${currentStep.team === "blue" ? "Blue" : "Red"})`
-                          : `Lock (${currentStep.team === "blue" ? "Blue" : "Red"})`
-                        : "Locked"}
-                    </span>
+                    <X className="w-4 h-4" />
                   </button>
-                ) : (
-                  <span className="text-[10px] font-bold text-gold-300 px-2.5 py-1.5 rounded-lg bg-gold-500/10 border border-gold-500/30">
-                    Done
-                  </span>
-                )}
-                <button
-                  type="button"
-                  aria-label="Clear selected hero"
-                  onClick={() => onSelectHero(null)}
-                  className="p-2 rounded-xl bg-obsidian-900/90 border border-slate-700 text-slate-400 hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

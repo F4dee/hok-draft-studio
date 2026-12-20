@@ -8,7 +8,7 @@ import {
   TeamKey,
   TeamSide,
 } from "@/lib/types";
-import { getHeroById, LANES } from "@/lib/heroData";
+import { getHeroById, HEROES, LANES } from "@/lib/heroData";
 
 /**
  * Ranked 6-Ban (Diamond / Master / Grandmaster Ranked):
@@ -439,4 +439,70 @@ export function resetCurrentGameDraft(state: DraftState): DraftState {
     bluePicks: [],
     redPicks: [],
   };
+}
+
+/**
+ * 1-click Demo / Quick Autofill: fills all remaining bans & picks with realistic
+ * lane-balanced S+/S Honor of Kings Global meta heroes while respecting all
+ * existing bans, picks, and Global BP series lockouts.
+ */
+export function autoFillRemainingDraft(state: DraftState): DraftState {
+  let next = state;
+  let guard = 0;
+
+  while (guard < 30) {
+    const step = getCurrentStep(next);
+    if (!step) break;
+    guard++;
+
+    const selectable = HEROES.filter(
+      (h) => isHeroSelectableForCurrentStep(next, h.id).selectable
+    );
+    if (selectable.length === 0) break;
+
+    let pool = selectable;
+
+    if (step.action === "ban") {
+      const topMeta = selectable.filter(
+        (h) => h.tier === "S+" || h.tier === "S"
+      );
+      pool = topMeta.length > 0 ? topMeta : selectable;
+    } else {
+      const teamPicks = step.team === "blue" ? next.bluePicks : next.redPicks;
+      const takenLanes = new Set(teamPicks.map((p) => p.assignedLane));
+      const openLanes = LANES.filter((l) => !takenLanes.has(l));
+      const targetLane =
+        openLanes.length > 0
+          ? openLanes[Math.floor(Math.random() * openLanes.length)]
+          : undefined;
+
+      if (targetLane) {
+        const primaryMatches = selectable.filter(
+          (h) =>
+            h.primaryLane === targetLane &&
+            (h.tier === "S+" || h.tier === "S")
+        );
+        const anyPrimary = selectable.filter(
+          (h) => h.primaryLane === targetLane
+        );
+        const flexMatches = selectable.filter((h) =>
+          h.lanes.includes(targetLane)
+        );
+        pool =
+          primaryMatches.length > 0
+            ? primaryMatches
+            : anyPrimary.length > 0
+            ? anyPrimary
+            : flexMatches.length > 0
+            ? flexMatches
+            : selectable;
+      }
+    }
+
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    if (!chosen) break;
+    next = applyDraftHeroSelection(next, chosen.id);
+  }
+
+  return next;
 }

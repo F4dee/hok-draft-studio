@@ -8,6 +8,7 @@ import {
   Check,
   Copy,
   FastForward,
+  HelpCircle,
   ImageDown,
   Lock,
   Map as MapIcon,
@@ -17,6 +18,7 @@ import {
   Swords,
   Undo2,
   Users,
+  Wand2,
 } from "lucide-react";
 import {
   DraftMode,
@@ -32,6 +34,7 @@ import {
 import {
   advanceGlobalBpGame,
   applyDraftHeroSelection,
+  autoFillRemainingDraft,
   createInitialDraftState,
   getCurrentStep,
   getDraftSteps,
@@ -76,6 +79,7 @@ import {
   TacticalMapBoard,
 } from "@/components/TacticalMapBoard";
 import { SavedLibraryModal } from "@/components/SavedLibraryModal";
+import { QuickGuideModal } from "@/components/QuickGuideModal";
 import {
   createSavedDraftRecord,
   createSavedMapRecord,
@@ -115,6 +119,7 @@ export function DraftCoachApp() {
   const [savedMaps, setSavedMaps] = useState<SavedMapRecord[]>([]);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveModalTab, setSaveModalTab] = useState<"drafts" | "maps">("drafts");
+  const [guideOpen, setGuideOpen] = useState(false);
   const hydratedRef = useRef(false);
 
   // Squad profiles
@@ -273,6 +278,17 @@ export function DraftCoachApp() {
 
   const handleSwapSides = () => {
     setDraftState((prev) => swapTeamSides(prev));
+  };
+
+  const handleAutoFillDraft = (resetIfComplete = false) => {
+    setDraftState((prev) => {
+      const base =
+        resetIfComplete && isDraftComplete(prev)
+          ? resetCurrentGameDraft(prev)
+          : prev;
+      return autoFillRemainingDraft(base);
+    });
+    setSelectedHeroId(null);
   };
 
   const handleCopySummary = async () => {
@@ -526,6 +542,16 @@ export function DraftCoachApp() {
               <option value="red">My Side: Red</option>
               <option value="both">Draft Both</option>
             </select>
+
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              title="How to use HoK Draft Studio"
+              className="h-8 inline-flex items-center gap-1 px-2.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700/80 hover:border-gold-400/50 text-[11px] font-bold text-slate-200 hover:text-gold-300 transition-colors"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-gold-400" />
+              <span>Guide</span>
+            </button>
           </div>
         </div>
         {/* Subtle Gold Bottom Hairline Accent */}
@@ -615,9 +641,20 @@ export function DraftCoachApp() {
               </div>
             </div>
 
-            {/* Quick Action Buttons: Timer, Swap, Export PNG, Copy, Undo, Reset */}
+            {/* Quick Action Buttons: Timer, Auto Fill, Swap, Save, PNG, Copy, Undo, Reset */}
             <div className="flex items-center gap-1.5 flex-wrap">
               <DraftTimer stepKey={timerStepKey} disabled={draftComplete} />
+
+              <button
+                type="button"
+                disabled={draftComplete}
+                onClick={() => handleAutoFillDraft(false)}
+                title="Automatically fill all remaining bans & picks with realistic Global meta heroes for quick testing"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/45 text-[11px] font-extrabold text-emerald-300 disabled:opacity-40 transition-colors"
+              >
+                <Wand2 className="w-3.5 h-3.5" />
+                <span>Auto Fill</span>
+              </button>
 
               {!draftState.globalBpEnabled && (
                 <button
@@ -943,6 +980,16 @@ export function DraftCoachApp() {
         onLoadMap={handleLoadMap}
         onDeleteMap={handleDeleteMap}
         onImportLibrary={handleImportLibrary}
+      />
+
+      {/* Quick Guide & Instructions Modal */}
+      <QuickGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        onRunDemoFill={() => {
+          handleAutoFillDraft(true);
+          setActiveTab("draft");
+        }}
       />
 
       {/* Mobile Fixed Bottom App Navigation Bar */}
