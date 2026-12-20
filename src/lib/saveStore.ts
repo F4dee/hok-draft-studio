@@ -1,5 +1,7 @@
 import {
+  DraftComparison,
   DraftState,
+  SavedAnalysisRecord,
   SavedDraftRecord,
   SavedMapRecord,
   TacticalMapState,
@@ -7,6 +9,7 @@ import {
 
 const SAVED_DRAFTS_KEY = "hok-draft-studio:saved-drafts:v1";
 const SAVED_MAPS_KEY = "hok-draft-studio:saved-maps:v1";
+const SAVED_ANALYSES_KEY = "hok-draft-studio:saved-analyses:v1";
 const AUTOSAVE_DRAFT_KEY = "hok-draft-studio:autosave-draft:v1";
 const AUTOSAVE_MAP_KEY = "hok-draft-studio:autosave-map:v1";
 
@@ -120,23 +123,62 @@ export function createSavedMapRecord(
   };
 }
 
+// --- Named Saved Comp & Matchup Results ---
+export function loadSavedAnalyses(): SavedAnalysisRecord[] {
+  const list = safeReadJson<SavedAnalysisRecord[]>(SAVED_ANALYSES_KEY, []);
+  return Array.isArray(list) ? list : [];
+}
+
+export function persistSavedAnalyses(records: SavedAnalysisRecord[]): boolean {
+  return safeWriteJson(SAVED_ANALYSES_KEY, records);
+}
+
+export function createSavedAnalysisRecord(
+  name: string,
+  blueTeamName: string,
+  redTeamName: string,
+  draftState: DraftState,
+  comparison: DraftComparison
+): SavedAnalysisRecord {
+  return {
+    id: `analysis-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name: name.trim() || `${blueTeamName} vs ${redTeamName} Analysis`,
+    savedAt: new Date().toISOString(),
+    blueTeamName,
+    redTeamName,
+    blueWinProb: comparison.blueWinProb,
+    blueScore: comparison.blue.overallScore,
+    redScore: comparison.red.overallScore,
+    blueArchetype: comparison.blue.archetypeLabel,
+    redArchetype: comparison.red.archetypeLabel,
+    headline: comparison.headline
+      .replace("Blue Side", blueTeamName)
+      .replace("Red Side", redTeamName),
+    keyBattleground: comparison.keyBattleground,
+    draftState: JSON.parse(JSON.stringify(draftState)) as DraftState,
+  };
+}
+
 // --- JSON Backup Export / Import (Shareable with teammates) ---
 export interface SaveLibraryBackup {
   version: 1;
   exportedAt: string;
   drafts: SavedDraftRecord[];
   maps: SavedMapRecord[];
+  analyses?: SavedAnalysisRecord[];
 }
 
 export function downloadSaveLibraryJson(
   drafts: SavedDraftRecord[],
-  maps: SavedMapRecord[]
+  maps: SavedMapRecord[],
+  analyses: SavedAnalysisRecord[] = []
 ): void {
   const payload: SaveLibraryBackup = {
     version: 1,
     exportedAt: new Date().toISOString(),
     drafts,
     maps,
+    analyses,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: "application/json",
@@ -152,6 +194,7 @@ export function downloadSaveLibraryJson(
 export function parseSaveLibraryJson(raw: string): {
   drafts: SavedDraftRecord[];
   maps: SavedMapRecord[];
+  analyses: SavedAnalysisRecord[];
 } | null {
   try {
     const parsed = JSON.parse(raw) as Partial<SaveLibraryBackup>;
@@ -166,8 +209,15 @@ export function parseSaveLibraryJson(raw: string): {
           (m) => m && typeof m.id === "string" && m.mapState
         )
       : [];
-    if (drafts.length === 0 && maps.length === 0) return null;
-    return { drafts, maps };
+    const analyses = Array.isArray(parsed.analyses)
+      ? parsed.analyses.filter(
+          (a) => a && typeof a.id === "string" && a.draftState
+        )
+      : [];
+    if (drafts.length === 0 && maps.length === 0 && analyses.length === 0) {
+      return null;
+    }
+    return { drafts, maps, analyses };
   } catch {
     return null;
   }

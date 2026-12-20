@@ -356,3 +356,19 @@ export interface SavedMapRecord {
   redTeamName: string;
   mapState: TacticalMapState;
 }
+
+export interface SavedAnalysisRecord {
+  id: string;
+  name: string;
+  savedAt: string; // ISO timestamp
+  blueTeamName: string;
+  redTeamName: string;
+  blueWinProb: number;
+  blueScore: number;
+  redScore: number;
+  blueArchetype: string;
+  redArchetype: string;
+  headline: string;
+  keyBattleground: string;
+  draftState: DraftState;
+}

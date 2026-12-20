@@ -25,6 +25,7 @@ import {
   DraftState,
   GlobalBpRule,
   Lane,
+  SavedAnalysisRecord,
   SavedDraftRecord,
   SavedMapRecord,
   SquadProfile,
@@ -52,7 +53,9 @@ import {
 } from "@/lib/draftEngine";
 import { compareDraft } from "@/lib/coachEngine";
 import {
+  buildCompAnalysisTextSummary,
   buildDraftTextSummary,
+  exportCompReportAsPng,
   exportDraftAsPng,
 } from "@/lib/exportDraft";
 import {
@@ -81,12 +84,15 @@ import {
 import { SavedLibraryModal } from "@/components/SavedLibraryModal";
 import { QuickGuideModal } from "@/components/QuickGuideModal";
 import {
+  createSavedAnalysisRecord,
   createSavedDraftRecord,
   createSavedMapRecord,
   loadAutosavedDraft,
   loadAutosavedMap,
+  loadSavedAnalyses,
   loadSavedDrafts,
   loadSavedMaps,
+  persistSavedAnalyses,
   persistSavedDrafts,
   persistSavedMaps,
   saveAutosavedDraft,
@@ -114,11 +120,14 @@ export function DraftCoachApp() {
     createInitialMapState([], [], "level-1")
   );
 
-  // Saved Drafts & Map Playbooks library
+  // Saved Drafts, Comp Reports & Map Playbooks library
   const [savedDrafts, setSavedDrafts] = useState<SavedDraftRecord[]>([]);
   const [savedMaps, setSavedMaps] = useState<SavedMapRecord[]>([]);
+  const [savedAnalyses, setSavedAnalyses] = useState<SavedAnalysisRecord[]>([]);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
-  const [saveModalTab, setSaveModalTab] = useState<"drafts" | "maps">("drafts");
+  const [saveModalTab, setSaveModalTab] = useState<
+    "drafts" | "maps" | "analyses"
+  >("drafts");
   const [guideOpen, setGuideOpen] = useState(false);
   const hydratedRef = useRef(false);
 
@@ -136,6 +145,7 @@ export function DraftCoachApp() {
     setActiveSquadId(loadActiveSquadId());
     setSavedDrafts(loadSavedDrafts());
     setSavedMaps(loadSavedMaps());
+    setSavedAnalyses(loadSavedAnalyses());
 
     const restoredDraft = loadAutosavedDraft();
     if (restoredDraft) {
@@ -322,7 +332,7 @@ export function DraftCoachApp() {
   };
 
   // --- Save / Load Library Handlers ---
-  const openSaveModal = (tab: "drafts" | "maps") => {
+  const openSaveModal = (tab: "drafts" | "maps" | "analyses") => {
     setSaveModalTab(tab);
     setSaveModalOpen(true);
   };
@@ -388,9 +398,55 @@ export function DraftCoachApp() {
     });
   };
 
+  const handleSaveAnalysis = (name: string) => {
+    const rec = createSavedAnalysisRecord(
+      name,
+      blueTeamName,
+      redTeamName,
+      draftState,
+      comparison
+    );
+    setSavedAnalyses((prev) => {
+      const next = [rec, ...prev];
+      persistSavedAnalyses(next);
+      return next;
+    });
+  };
+
+  const handleLoadAnalysis = (rec: SavedAnalysisRecord) => {
+    const clonedDraft = JSON.parse(
+      JSON.stringify(rec.draftState)
+    ) as DraftState;
+    setDraftState(clonedDraft);
+    setSelectedHeroId(null);
+    setActiveTab("analysis");
+  };
+
+  const handleDeleteAnalysis = (id: string) => {
+    setSavedAnalyses((prev) => {
+      const next = prev.filter((r) => r.id !== id);
+      persistSavedAnalyses(next);
+      return next;
+    });
+  };
+
+  const handleCopyCompReport = async () => {
+    const text = buildCompAnalysisTextSummary(draftState, comparison);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // fallback
+    }
+  };
+
+  const handleExportCompReportPng = async () => {
+    await exportCompReportAsPng(draftState, comparison);
+  };
+
   const handleImportLibrary = (
     importedDrafts: SavedDraftRecord[],
-    importedMaps: SavedMapRecord[]
+    importedMaps: SavedMapRecord[],
+    importedAnalyses: SavedAnalysisRecord[] = []
   ) => {
     if (importedDrafts.length > 0) {
       setSavedDrafts((prev) => {
@@ -411,6 +467,17 @@ export function DraftCoachApp() {
           ...prev,
         ];
         persistSavedMaps(merged);
+        return merged;
+      });
+    }
+    if (importedAnalyses.length > 0) {
+      setSavedAnalyses((prev) => {
+        const existingIds = new Set(prev.map((a) => a.id));
+        const merged = [
+          ...importedAnalyses.filter((a) => !existingIds.has(a.id)),
+          ...prev,
+        ];
+        persistSavedAnalyses(merged);
         return merged;
       });
     }
@@ -891,7 +958,12 @@ export function DraftCoachApp() {
               redPicks={draftState.redPicks}
               blueTeamName={blueTeamName}
               redTeamName={redTeamName}
+              savedAnalyses={savedAnalyses}
               onGoToDraft={() => setActiveTab("draft")}
+              onOpenSaveResults={() => openSaveModal("analyses")}
+              onLoadSavedAnalysis={handleLoadAnalysis}
+              onExportReportPng={handleExportCompReportPng}
+              onCopyReportText={handleCopyCompReport}
             />
           </div>
         )}
@@ -962,23 +1034,28 @@ export function DraftCoachApp() {
         </p>
       </footer>
 
-      {/* Saved Drafts & Map Playbooks Modal */}
+      {/* Saved Drafts, Comp Reports & Map Playbooks Modal */}
       <SavedLibraryModal
         open={saveModalOpen}
         initialTab={saveModalTab}
         onClose={() => setSaveModalOpen(false)}
         draftState={draftState}
         mapState={mapState}
+        comparison={comparison}
         blueTeamName={blueTeamName}
         redTeamName={redTeamName}
         savedDrafts={savedDrafts}
         savedMaps={savedMaps}
+        savedAnalyses={savedAnalyses}
         onSaveDraft={handleSaveDraft}
         onLoadDraft={handleLoadDraft}
         onDeleteDraft={handleDeleteDraft}
         onSaveMap={handleSaveMap}
         onLoadMap={handleLoadMap}
         onDeleteMap={handleDeleteMap}
+        onSaveAnalysis={handleSaveAnalysis}
+        onLoadAnalysis={handleLoadAnalysis}
+        onDeleteAnalysis={handleDeleteAnalysis}
         onImportLibrary={handleImportLibrary}
       />
 

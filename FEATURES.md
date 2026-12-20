@@ -24,6 +24,8 @@ Switch seamlessly between all three Honor of Kings drafting formats:
 - **Custom Team Names:** Click directly on either team name on the Blue or Red header to rename teams inline (reflected across the draft board, Global BP scoreboard, Comp Analyzer, and PNG/Text exports).
 - **Side Swap (`Swap Sides`):** Flip Blue Side and Red Side with one click.
 - **Lane Flex Reassignment:** Change any locked hero's assigned lane (`Clash`, `Jungle`, `Mid`, `Farm`, `Roam`) right on the draft board; automatically swaps lanes cleanly when flexing.
+- **1-Click `Auto Fill`:** Populate all remaining bans & picks with realistic, lane-balanced `S+`/`S` Global meta heroes (respecting Global BP locks) so testers can immediately explore Comp & Matchups, Map Coach, and Exports.
+- **Built-In `? Guide` Modal:** Visual quick-start guide covering all drafting modes, Global BP, Comp & Matchups, Map Coach timelines, color legends, and offline save/load.
 - **Step-by-Step Undo & Reset:** Undo individual bans/picks or reset the current game without wiping series history.
 - **Optional Pick/Ban Countdown Timer:** Toggleable **30s / 45s / 60s** turn timer with pause/resume, restart, mute toggle, and visual + audio alerts at the final 5 seconds (auto-resets on each turn).
 
@@ -85,6 +87,7 @@ Live evaluation of both drafted teams in the **Comp & Matchups** tab:
 - **8-Stat Side-by-Side Comp Profile Bars** & **Gradient Power Spike Curve** (0–4 min, 4–10 min, 10+ min SVG chart).
 - **Damage Profile Split Bar:** Physical (AD) vs Magical (AP) vs True Damage percentages for each side.
 - **Team Blueprints with Visual Counter-Item Cards:** Win Conditions, Team Vulnerabilities, and clickable official counter-item icons paired with the enemy hero portraits they counter.
+- **Save Results, Copy & Export Report PNG:** Save named Comp & Matchups reports offline, copy Discord-formatted breakdowns, or download a `1400×980` broadcast **Comp & Matchups Report PNG** with hero portraits, lane edges, counters, synergies, and counter items.
 
 ---
 
@@ -105,9 +108,7 @@ Interactive Honor of Kings coaching whiteboard in the **Map Coach** tab:
 ## 7. Saved Drafts, Playbooks & Auto-Save
 
 - **Automatic Session Persistence:** Switching tabs or refreshing the browser/app automatically restores your active draft and Hero's Gorge tactical map from local storage.
-- **Saved Drafts Library:** Save named drafts with full bans, picks, lane assignments, team names, draft mode, Global BP series history, mini 5v5 previews, and an option to **bundle the current Tactical Map**.
-- **Saved Map Playbooks Library:** Save and load multi-step Hero's Gorge playbooks right from the Map Coach sidebar or Saved Library modal.
-- **JSON Backup & Team Sharing:** Export all saved drafts and map playbooks as a single `.json` file to back up or share with teammates over Discord, and import them on any device.
+- **Saved Drafts, Comp Reports & Map Playbooks Library:** Save named drafts (with optional bundled Tactical Map), Comp & Matchups reports, and multi-step Hero's Gorge playbooks offline, with 1-click quick-loaders and shareable `.json` backup Export/Import for Discord.
 
 ---
 
@@ -126,5 +127,5 @@ Manage custom SoloQ or 5-stack rosters in the **Squad & Hero Pool** tab:
 
 - **One-Click PNG Export (`PNG`):** Generates and downloads a `1400×820` esports broadcast draft graphic featuring both custom team names, hero portraits, bans, assigned lanes, Global BP series score, and comp edge bar.
 - **Discord Text Copy (`Copy`):** Copies a formatted Markdown summary of bans, 5v5 picks with lanes, and series score to your clipboard.
-- **Responsive Cross-Device Design:** Optimized for desktop widescreen (3-column pro esports layout), tablets, and mobile phones (with collapsible mobile draft strip, iOS safe-area/notch support, touch-friendly targets, and 5-tab bottom navigation).
+- **Responsive Cross-Device Design:** Optimized for desktop widescreen (3-column pro esports layout), tablets, and mobile phones (with collapsible mobile draft strip, viewport-floating thumb-zone **Ban / Lock** hover dock, iOS safe-area/notch support, touch-friendly targets, and 5-tab bottom navigation).
 - **100% Offline Standalone Builds:** Automated GitHub Actions release pipeline publishes signed **Android `.apk`** (Capacitor) and portable **Windows `.exe`** (Electron) builds that work completely offline with zero external backend required.

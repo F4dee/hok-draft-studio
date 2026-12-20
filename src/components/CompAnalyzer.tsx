@@ -1,19 +1,29 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Activity,
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
   Flame,
+  FolderOpen,
+  ImageDown,
+  Save,
   Shield,
   Sparkles,
   Swords,
   Target,
   Zap,
 } from "lucide-react";
-import { DraftComparison, HeroRatings, PickSlot } from "@/lib/types";
+import {
+  DraftComparison,
+  HeroRatings,
+  PickSlot,
+  SavedAnalysisRecord,
+} from "@/lib/types";
 import { getHeroById, LANE_LABELS } from "@/lib/heroData";
 import { HeroAvatar, LaneIcon, TierBadge } from "@/components/HeroAvatar";
 import { ItemChip } from "@/components/ItemIcon";
@@ -24,7 +34,12 @@ interface CompAnalyzerProps {
   redPicks?: PickSlot[];
   blueTeamName?: string;
   redTeamName?: string;
+  savedAnalyses?: SavedAnalysisRecord[];
   onGoToDraft?: () => void;
+  onOpenSaveResults?: () => void;
+  onLoadSavedAnalysis?: (record: SavedAnalysisRecord) => void;
+  onExportReportPng?: () => Promise<void>;
+  onCopyReportText?: () => Promise<void>;
 }
 
 const STAT_ROWS: { key: keyof HeroRatings; label: string }[] = [
@@ -185,8 +200,32 @@ export function CompAnalyzer({
   redPicks = [],
   blueTeamName = "Blue Side",
   redTeamName = "Red Side",
+  savedAnalyses = [],
   onGoToDraft,
+  onOpenSaveResults,
+  onLoadSavedAnalysis,
+  onExportReportPng,
+  onCopyReportText,
 }: CompAnalyzerProps) {
+  const [exportingPng, setExportingPng] = useState(false);
+  const [copiedText, setCopiedText] = useState(false);
+
+  const handleExportPng = async () => {
+    if (!onExportReportPng) return;
+    setExportingPng(true);
+    try {
+      await onExportReportPng();
+    } finally {
+      setExportingPng(false);
+    }
+  };
+
+  const handleCopyText = async () => {
+    if (!onCopyReportText) return;
+    await onCopyReportText();
+    setCopiedText(true);
+    setTimeout(() => setCopiedText(false), 2000);
+  };
   const {
     blue,
     red,
@@ -220,22 +259,116 @@ export function CompAnalyzer({
           meters, 5v5 cross-lane hard counters, active team synergies, power spike
           curves, and visual counter-item builds.
         </p>
-        {onGoToDraft && (
-          <button
-            type="button"
-            onClick={onGoToDraft}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-extrabold uppercase tracking-wider shadow-gold-glow transition-all"
-          >
-            <Swords className="w-4 h-4" />
-            <span>Open Live Draft Studio</span>
-          </button>
-        )}
+        <div className="flex items-center justify-center gap-2 flex-wrap">
+          {onGoToDraft && (
+            <button
+              type="button"
+              onClick={onGoToDraft}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-extrabold uppercase tracking-wider shadow-gold-glow transition-all"
+            >
+              <Swords className="w-4 h-4" />
+              <span>Open Live Draft Studio</span>
+            </button>
+          )}
+          {onOpenSaveResults && savedAnalyses.length > 0 && (
+            <button
+              type="button"
+              onClick={onOpenSaveResults}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-700 border border-gold-500/40 text-gold-300 text-xs font-extrabold transition-all"
+            >
+              <FolderOpen className="w-4 h-4" />
+              <span>Saved Reports ({savedAnalyses.length})</span>
+            </button>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
+      {/* Comp & Matchups Action Header: Save Result, Export PNG, Copy Report */}
+      <div className="glass-panel rounded-2xl px-4 py-3 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div>
+          <h2 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <Activity className="w-4 h-4 text-gold-400" />
+            <span>Comp &amp; Matchups Analysis</span>
+          </h2>
+          <p className="text-[11px] text-slate-400">
+            Save matchup results offline, copy Discord breakdown, or export a broadcast report PNG.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {onOpenSaveResults && (
+            <button
+              type="button"
+              onClick={onOpenSaveResults}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-700 border border-gold-500/40 text-xs font-bold text-gold-300"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>
+                Save Result
+                {savedAnalyses.length > 0 ? ` (${savedAnalyses.length})` : ""}
+              </span>
+            </button>
+          )}
+          {onCopyReportText && (
+            <button
+              type="button"
+              onClick={handleCopyText}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-700 border border-slate-700 text-xs font-bold text-slate-200"
+            >
+              {copiedText ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="text-emerald-300">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Report</span>
+                </>
+              )}
+            </button>
+          )}
+          {onExportReportPng && (
+            <button
+              type="button"
+              disabled={exportingPng}
+              onClick={handleExportPng}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-extrabold shadow-gold-glow disabled:opacity-50"
+            >
+              <ImageDown className="w-3.5 h-3.5" />
+              <span>{exportingPng ? "Exporting..." : "Export Report PNG"}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Quick-Load Saved Comp Reports Strip */}
+      {savedAnalyses.length > 0 && onLoadSavedAnalysis && (
+        <div className="glass-panel rounded-2xl px-4 py-3 border border-slate-800/80 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-gold-300 shrink-0 inline-flex items-center gap-1">
+            <FolderOpen className="w-3.5 h-3.5" />
+            Saved Results:
+          </span>
+          {savedAnalyses.slice(0, 6).map((rec) => (
+            <button
+              key={rec.id}
+              type="button"
+              onClick={() => onLoadSavedAnalysis(rec)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-obsidian-950/90 hover:bg-obsidian-800 border border-slate-800 hover:border-gold-500/40 text-[11px] font-bold text-slate-200 shrink-0 transition-colors"
+            >
+              <span className="max-w-[140px] truncate">{rec.name}</span>
+              <span className="text-[10px] text-gold-300 tabular-nums">
+                {rec.blueWinProb}%-{100 - rec.blueWinProb}%
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* 5v5 Broadcast Face-Off & Draft Edge Banner */}
       <div className="glass-panel rounded-2xl p-4 sm:p-5 gold-border space-y-4">
         {/* Top Teams 5v5 Strip */}

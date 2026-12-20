@@ -444,3 +444,463 @@ export async function exportDraftAsPng(
   a.href = dataUrl;
   a.click();
 }
+
+export function buildCompAnalysisTextSummary(
+  state: DraftState,
+  comparison: DraftComparison
+): string {
+  const blueName = getSideTeamName(state, "blue");
+  const redName = getSideTeamName(state, "red");
+  const nameOf = (id: string) => getHeroById(id)?.name ?? id;
+  const rProb = 100 - comparison.blueWinProb;
+  const headline = comparison.headline
+    .replace("Blue Side", blueName)
+    .replace("Red Side", redName);
+
+  const lines: string[] = [];
+  lines.push(`**HoK Draft Studio — Comp & Matchups Report**`);
+  lines.push(
+    `**${blueName}** (${comparison.blue.overallScore}/100 · ${comparison.blueWinProb}%) vs **${redName}** (${comparison.red.overallScore}/100 · ${rProb}%)`
+  );
+  lines.push(`Headline: ${headline}`);
+  lines.push("");
+
+  lines.push(
+    `🔵 **${blueName}** — ${comparison.blue.archetypeLabel} | Spikes E:${comparison.blue.powerSpikes.early} M:${comparison.blue.powerSpikes.mid} L:${comparison.blue.powerSpikes.late} | Damage ${comparison.blue.damageSplit.physical}% Phys / ${comparison.blue.damageSplit.magical}% Mag / ${comparison.blue.damageSplit.trueDamage}% True`
+  );
+  lines.push(
+    `Picks: ${
+      state.bluePicks.length > 0
+        ? state.bluePicks
+            .map((p) => `${nameOf(p.heroId)} [${LANE_SHORT[p.assignedLane]}]`)
+            .join(" · ")
+        : "None"
+    }`
+  );
+  if (comparison.blue.counterItems.length > 0) {
+    lines.push(
+      `Priority Counter Items: ${comparison.blue.counterItems
+        .map((c) => `${c.category} (${c.itemNames.slice(0, 2).join(", ")})`)
+        .join(" | ")}`
+    );
+  }
+  lines.push("");
+
+  lines.push(
+    `🔴 **${redName}** — ${comparison.red.archetypeLabel} | Spikes E:${comparison.red.powerSpikes.early} M:${comparison.red.powerSpikes.mid} L:${comparison.red.powerSpikes.late} | Damage ${comparison.red.damageSplit.physical}% Phys / ${comparison.red.damageSplit.magical}% Mag / ${comparison.red.damageSplit.trueDamage}% True`
+  );
+  lines.push(
+    `Picks: ${
+      state.redPicks.length > 0
+        ? state.redPicks
+            .map((p) => `${nameOf(p.heroId)} [${LANE_SHORT[p.assignedLane]}]`)
+            .join(" · ")
+        : "None"
+    }`
+  );
+  if (comparison.red.counterItems.length > 0) {
+    lines.push(
+      `Priority Counter Items: ${comparison.red.counterItems
+        .map((c) => `${c.category} (${c.itemNames.slice(0, 2).join(", ")})`)
+        .join(" | ")}`
+    );
+  }
+  lines.push("");
+
+  lines.push("**5-Lane Matchups:**");
+  for (const lm of comparison.laneMatchups) {
+    const bH = lm.blueHero?.name ?? "TBD";
+    const rH = lm.redHero?.name ?? "TBD";
+    const edge =
+      lm.advantage === "blue"
+        ? `${blueName} Edge`
+        : lm.advantage === "red"
+        ? `${redName} Edge`
+        : lm.advantage === "even"
+        ? "Even"
+        : "Pending";
+    lines.push(`- ${lm.lane}: ${bH} vs ${rH} → **${edge}**`);
+  }
+
+  if (comparison.crossCounters.length > 0) {
+    lines.push("");
+    lines.push("**Key Cross-Lane Counters:**");
+    for (const cc of comparison.crossCounters.slice(0, 6)) {
+      const side = cc.attackerSide === "blue" ? "🔵" : "🔴";
+      lines.push(
+        `- ${side} ${nameOf(cc.attackerId)} counters ${nameOf(cc.targetId)} (${cc.weight >= 9 ? "Hard" : "Strong"})`
+      );
+    }
+  }
+
+  return lines.join("\n");
+}
+
+export async function exportCompReportAsPng(
+  state: DraftState,
+  comparison: DraftComparison
+): Promise<void> {
+  const W = 1400;
+  const H = 980;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const blueName = getSideTeamName(state, "blue");
+  const redName = getSideTeamName(state, "red");
+  const bProb = comparison.blueWinProb;
+  const rProb = 100 - bProb;
+  const nameOf = (id: string) => getHeroById(id)?.name ?? id;
+
+  // Preload hero portraits
+  const heroIds = new Set<string>([
+    ...state.bluePicks.map((p) => p.heroId),
+    ...state.redPicks.map((p) => p.heroId),
+  ]);
+  const imgMap = new Map<string, HTMLImageElement | null>();
+  await Promise.all(
+    [...heroIds].map(async (id) => {
+      const hero = getHeroById(id);
+      const src = hero?.imageUrl || `/heroes/${id}.jpg`;
+      imgMap.set(id, await loadImage(src));
+    })
+  );
+
+  // Dark obsidian background + Blue/Red/Gold radial glow
+  ctx.fillStyle = "#050811";
+  ctx.fillRect(0, 0, W, H);
+
+  const gBlue = ctx.createRadialGradient(220, 140, 20, 220, 140, 520);
+  gBlue.addColorStop(0, "rgba(59, 130, 246, 0.17)");
+  gBlue.addColorStop(1, "rgba(5, 8, 17, 0)");
+  ctx.fillStyle = gBlue;
+  ctx.fillRect(0, 0, W, H);
+
+  const gRed = ctx.createRadialGradient(W - 220, 140, 20, W - 220, 140, 520);
+  gRed.addColorStop(0, "rgba(239, 68, 68, 0.17)");
+  gRed.addColorStop(1, "rgba(5, 8, 17, 0)");
+  ctx.fillStyle = gRed;
+  ctx.fillRect(0, 0, W, H);
+
+  // Header
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#facc15";
+  ctx.font = "900 22px Inter, Segoe UI, sans-serif";
+  ctx.fillText("HOK DRAFT STUDIO · COMP & MATCHUPS REPORT", 40, 48);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "700 13px Inter, Segoe UI, sans-serif";
+  ctx.fillText(
+    `${META_DATASET.patchVersion} · ${getModeDisplayName(state.mode)} · Made by F4deee`,
+    W - 40,
+    46
+  );
+
+  // Top 5v5 Broadcast Banner (y=68, h=190)
+  roundRect(ctx, 40, 68, W - 80, 190, 18);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(212, 163, 55, 0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Blue Side Box
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#60a5fa";
+  ctx.font = "900 20px Inter, Segoe UI, sans-serif";
+  ctx.fillText(`${blueName.slice(0, 22)} (${comparison.blue.overallScore})`, 64, 104);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "600 13px Inter, Segoe UI, sans-serif";
+  ctx.fillText(
+    `${comparison.blue.archetypeLabel} · E:${comparison.blue.powerSpikes.early} M:${comparison.blue.powerSpikes.mid} L:${comparison.blue.powerSpikes.late} · AD ${comparison.blue.damageSplit.physical}% / AP ${comparison.blue.damageSplit.magical}%`,
+    64,
+    126
+  );
+
+  state.bluePicks.slice(0, 5).forEach((p, i) => {
+    const hero = getHeroById(p.heroId);
+    const px = 64 + i * 96;
+    drawPortrait(
+      ctx,
+      imgMap.get(p.heroId) ?? null,
+      px,
+      142,
+      64,
+      12,
+      (hero?.name ?? "?").slice(0, 2),
+      "#3b82f6"
+    );
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "700 11px Inter, Segoe UI, sans-serif";
+    ctx.fillText((hero?.name ?? p.heroId).slice(0, 11), px + 32, 222);
+    ctx.fillStyle = "#93c5fd";
+    ctx.font = "700 10px Inter, Segoe UI, sans-serif";
+    ctx.fillText(LANE_SHORT[p.assignedLane], px + 32, 236);
+  });
+
+  // Red Side Box
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#fb7185";
+  ctx.font = "900 20px Inter, Segoe UI, sans-serif";
+  ctx.fillText(`(${comparison.red.overallScore}) ${redName.slice(0, 22)}`, W - 64, 104);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "600 13px Inter, Segoe UI, sans-serif";
+  ctx.fillText(
+    `${comparison.red.archetypeLabel} · E:${comparison.red.powerSpikes.early} M:${comparison.red.powerSpikes.mid} L:${comparison.red.powerSpikes.late} · AD ${comparison.red.damageSplit.physical}% / AP ${comparison.red.damageSplit.magical}%`,
+    W - 64,
+    126
+  );
+
+  state.redPicks.slice(0, 5).forEach((p, i) => {
+    const hero = getHeroById(p.heroId);
+    const px = W - 64 - (5 - i) * 96 + 32;
+    drawPortrait(
+      ctx,
+      imgMap.get(p.heroId) ?? null,
+      px,
+      142,
+      64,
+      12,
+      (hero?.name ?? "?").slice(0, 2),
+      "#ef4444"
+    );
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "700 11px Inter, Segoe UI, sans-serif";
+    ctx.fillText((hero?.name ?? p.heroId).slice(0, 11), px + 32, 222);
+    ctx.fillStyle = "#fda4af";
+    ctx.font = "700 10px Inter, Segoe UI, sans-serif";
+    ctx.fillText(LANE_SHORT[p.assignedLane], px + 32, 236);
+  });
+
+  // Center VS & Probability Bar
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#facc15";
+  ctx.font = "900 16px Inter, Segoe UI, sans-serif";
+  ctx.fillText("DRAFT EDGE", W / 2, 118);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 24px Inter, Segoe UI, sans-serif";
+  ctx.fillText(`${bProb}%  vs  ${rProb}%`, W / 2, 152);
+
+  const pbX = W / 2 - 115;
+  const pbY = 168;
+  const pbW = 230;
+  roundRect(ctx, pbX, pbY, pbW, 12, 6);
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = "#3b82f6";
+  ctx.fillRect(pbX, pbY, (pbW * bProb) / 100, 12);
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(pbX + (pbW * bProb) / 100, pbY, (pbW * rProb) / 100, 12);
+  ctx.restore();
+
+  const resolvedHeadline = comparison.headline
+    .replace("Blue Side", blueName)
+    .replace("Red Side", redName);
+  ctx.fillStyle = "#fde68a";
+  ctx.font = "700 12px Inter, Segoe UI, sans-serif";
+  ctx.fillText(resolvedHeadline.slice(0, 44), W / 2, 206);
+
+  // MIDDLE ROW: Left 5-Lane Matchups (x=40, w=645, y=276, h=376) | Right Counters & Synergies (x=715, w=645)
+  roundRect(ctx, 40, 276, 645, 376, 16);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#facc15";
+  ctx.font = "800 14px Inter, Segoe UI, sans-serif";
+  ctx.fillText("5-LANE HEAD-TO-HEAD MATCHUPS", 64, 308);
+
+  comparison.laneMatchups.forEach((lm, idx) => {
+    const ry = 326 + idx * 62;
+    roundRect(ctx, 60, ry, 605, 52, 10);
+    ctx.fillStyle = "rgba(7, 11, 23, 0.85)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(51, 65, 85, 0.6)";
+    ctx.stroke();
+
+    if (lm.blueHero) {
+      drawPortrait(
+        ctx,
+        imgMap.get(lm.blueHero.id) ?? null,
+        70,
+        ry + 7,
+        38,
+        8,
+        lm.blueHero.name.slice(0, 2),
+        "#3b82f6"
+      );
+    }
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "800 13px Inter, Segoe UI, sans-serif";
+    ctx.fillText(lm.blueHero?.name ?? "Open", 118, ry + 30);
+
+    // Center lane + edge badge
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "800 10px Inter, Segoe UI, sans-serif";
+    ctx.fillText(lm.lane.toUpperCase(), 362, ry + 19);
+
+    const edgeText =
+      lm.advantage === "blue"
+        ? `${blueName.slice(0, 12)} Edge`
+        : lm.advantage === "red"
+        ? `${redName.slice(0, 12)} Edge`
+        : lm.advantage === "even"
+        ? "Even"
+        : "Pending";
+    ctx.fillStyle =
+      lm.advantage === "blue"
+        ? "#60a5fa"
+        : lm.advantage === "red"
+        ? "#fb7185"
+        : "#cbd5e1";
+    ctx.font = "800 12px Inter, Segoe UI, sans-serif";
+    ctx.fillText(edgeText, 362, ry + 38);
+
+    if (lm.redHero) {
+      drawPortrait(
+        ctx,
+        imgMap.get(lm.redHero.id) ?? null,
+        616,
+        ry + 7,
+        38,
+        8,
+        lm.redHero.name.slice(0, 2),
+        "#ef4444"
+      );
+    }
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "800 13px Inter, Segoe UI, sans-serif";
+    ctx.fillText(lm.redHero?.name ?? "Open", 606, ry + 30);
+  });
+
+  // Right Box: Cross-Lane Counters + Active Synergies
+  roundRect(ctx, 715, 276, 645, 376, 16);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#facc15";
+  ctx.font = "800 14px Inter, Segoe UI, sans-serif";
+  ctx.fillText("5V5 CROSS-LANE COUNTERS & ACTIVE SYNERGIES", 739, 308);
+
+  const topCounters = comparison.crossCounters.slice(0, 6);
+  if (topCounters.length === 0) {
+    ctx.fillStyle = "#64748b";
+    ctx.font = "600 13px Inter, Segoe UI, sans-serif";
+    ctx.fillText("No major cross-lane counters detected yet.", 739, 342);
+  } else {
+    topCounters.forEach((cc, i) => {
+      const cy = 338 + i * 30;
+      const isBlue = cc.attackerSide === "blue";
+      ctx.fillStyle = isBlue ? "#60a5fa" : "#fb7185";
+      ctx.font = "800 12px Inter, Segoe UI, sans-serif";
+      const tag = cc.weight >= 9 ? "HARD" : "STRONG";
+      ctx.fillText(
+        `[${isBlue ? "BLUE" : "RED"}] ${nameOf(cc.attackerId)}  ▶  ${nameOf(cc.targetId)}  (${tag})`,
+        739,
+        cy
+      );
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "500 11px Inter, Segoe UI, sans-serif";
+      ctx.fillText(cc.reason.slice(0, 56), 1030, cy);
+    });
+  }
+
+  ctx.fillStyle = "#34d399";
+  ctx.font = "800 13px Inter, Segoe UI, sans-serif";
+  ctx.fillText("ACTIVE TEAM SYNERGIES", 739, 540);
+
+  const allSyns = [
+    ...comparison.blue.activeSynergies.slice(0, 2).map((s) => ({ side: "BLUE", ...s })),
+    ...comparison.red.activeSynergies.slice(0, 2).map((s) => ({ side: "RED", ...s })),
+  ];
+  if (allSyns.length === 0) {
+    ctx.fillStyle = "#64748b";
+    ctx.font = "600 12px Inter, Segoe UI, sans-serif";
+    ctx.fillText("Lock duo combos to highlight active synergies.", 739, 566);
+  } else {
+    allSyns.forEach((syn, i) => {
+      const sy = 566 + i * 22;
+      ctx.fillStyle = syn.side === "BLUE" ? "#93c5fd" : "#fda4af";
+      ctx.font = "700 12px Inter, Segoe UI, sans-serif";
+      ctx.fillText(
+        `[${syn.side}] ${nameOf(syn.heroAId)} + ${nameOf(syn.heroBId)} — ${syn.reason.slice(0, 52)}`,
+        739,
+        sy
+      );
+    });
+  }
+
+  // BOTTOM ROW: Blue & Red Win Conditions + Priority Counter Items (y=670, h=272)
+  const drawTeamBlueprint = (
+    x: number,
+    title: string,
+    accent: string,
+    analysis: DraftComparison["blue"]
+  ) => {
+    roundRect(ctx, x, 670, 645, 272, 16);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = accent;
+    ctx.font = "900 14px Inter, Segoe UI, sans-serif";
+    ctx.fillText(`${title.toUpperCase()} — GAMEPLAN & COUNTER ITEMS`, x + 22, 702);
+
+    ctx.fillStyle = "#facc15";
+    ctx.font = "800 11px Inter, Segoe UI, sans-serif";
+    ctx.fillText("WIN CONDITIONS", x + 22, 728);
+    analysis.winConditions.slice(0, 3).forEach((wc, idx) => {
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "600 12px Inter, Segoe UI, sans-serif";
+      ctx.fillText(`• ${wc.slice(0, 80)}`, x + 22, 748 + idx * 20);
+    });
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "800 11px Inter, Segoe UI, sans-serif";
+    ctx.fillText("PRIORITY COUNTER ITEMS", x + 22, 824);
+    if (analysis.counterItems.length === 0) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 12px Inter, Segoe UI, sans-serif";
+      ctx.fillText("Standard core builds recommended.", x + 22, 846);
+    } else {
+      analysis.counterItems.slice(0, 4).forEach((ci, idx) => {
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "700 12px Inter, Segoe UI, sans-serif";
+        ctx.fillText(
+          `• ${ci.category}: ${ci.itemNames.slice(0, 3).join(", ")}`,
+          x + 22,
+          846 + idx * 22
+        );
+      });
+    }
+  };
+
+  drawTeamBlueprint(40, blueName, "#60a5fa", comparison.blue);
+  drawTeamBlueprint(715, redName, "#fb7185", comparison.red);
+
+  const dataUrl = canvas.toDataURL("image/png");
+  const a = document.createElement("a");
+  const slug = `${blueName}-vs-${redName}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  a.download = `hok-comp-report-${slug || "matchup"}.png`;
+  a.href = dataUrl;
+  a.click();
+}
