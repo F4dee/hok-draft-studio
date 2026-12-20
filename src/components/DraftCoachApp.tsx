@@ -406,7 +406,11 @@ export function DraftCoachApp() {
   const timerStepKey = `${draftState.mode}-${draftState.gameNumber}-${draftState.currentStepIndex}`;
 
   return (
-    <div className="min-h-screen hok-bg flex flex-col pb-20 lg:pb-6">
+    <div
+      className={`min-h-screen hok-bg flex flex-col lg:pb-6 ${
+        activeTab === "draft" && selectedHeroId ? "pb-36" : "pb-20"
+      }`}
+    >
       {/* Top Esports Navigation Header */}
       <header className="sticky top-0 z-40 bg-obsidian-950/92 backdrop-blur-xl border-b border-slate-800/80 relative">
         <div className="max-w-[1560px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
