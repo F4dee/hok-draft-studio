@@ -1,8 +1,8 @@
 {
-  "patchVersion": "Global Meta 2026.S16",
+  "patchVersion": "Global Meta 2026.S17",
   "region": "Honor of Kings (Global)",
-  "lastUpdated": "2026-12-20",
-  "notes": "Complete Honor of Kings (Global) drafting dataset covering all 117 Global heroes across Clash, Jungle, Mid, Farm, and Roam lanes with synergies, direct counters, comp archetypes, and itemization hints.",
+  "lastUpdated": "2026-12-22",
+  "notes": "Complete Honor of Kings (Global) Season 17 'Unbound' drafting dataset covering all 118 Global heroes across Clash, Jungle, Mid, Farm, and Roam lanes with synergies, direct counters, comp archetypes, and itemization hints.",
   "heroes": [
     {
       "id": "allain",
@@ -635,7 +635,7 @@
         "Jungle"
       ],
       "heroClass": "Tank",
-      "tier": "S",
+      "tier": "S+",
       "damageType": "Mixed",
       "accentColor": "#0ea5e9",
       "hasHealing": true,
@@ -643,14 +643,14 @@
       "powerSpikes": {
         "early": 8,
         "mid": 9,
-        "late": 7
+        "late": 8
       },
       "ratings": {
-        "engage": 8,
+        "engage": 9,
         "peel": 8,
         "burst": 5,
         "sustainedDps": 6,
-        "cc": 8,
+        "cc": 9,
         "mobility": 6,
         "durability": 10,
         "waveClear": 7,
@@ -697,7 +697,7 @@
           "Overlord's Platemail",
           "Ominous Premonition"
         ],
-        "situationalTip": "Flexible draft pick across Clash, Jungle, or Roam—masks your team's draft identity early.",
+        "situationalTip": "S17 Ult revamp lets you tap to yank blade back for knockup or steer joystick to dash in—top Clash/Jungle/Roam flex pick.",
         "arcanaHint": "10x Fate / 10x Harmony / 10x Void",
         "commonSpell": "Flash / Execute / Smite"
       },
@@ -2604,6 +2604,11 @@
           "heroId": "lady-sun",
           "weight": 8,
           "reason": "Stealth ambush punishes mid-game rolls before lifesteal"
+        },
+        {
+          "heroId": "meowsen",
+          "weight": 9,
+          "reason": "Stealth ambush deletes artillery bomb-cat before Misfire escape triggers"
         }
       ],
       "buildHints": {
@@ -2853,19 +2858,19 @@
         "Mid"
       ],
       "heroClass": "Assassin",
-      "tier": "S",
+      "tier": "A",
       "damageType": "Magical",
       "accentColor": "#7c3aed",
       "hasHealing": true,
       "powerSpikes": {
-        "early": 9,
+        "early": 8,
         "mid": 9,
         "late": 7
       },
       "ratings": {
         "engage": 8,
         "peel": 2,
-        "burst": 10,
+        "burst": 9,
         "sustainedDps": 6,
         "cc": 6,
         "mobility": 9,
@@ -2935,6 +2940,11 @@
           "heroId": "nuwa",
           "weight": 9,
           "reason": "Teleports directly onto backline Nuwa with instant silence burst"
+        },
+        {
+          "heroId": "meowsen",
+          "weight": 8,
+          "reason": "Shadow blink + silence punishes Meowsen's backline bomb charging"
         },
         {
           "heroId": "shangguan",
@@ -3028,12 +3038,12 @@
         "Jungle"
       ],
       "heroClass": "Assassin",
-      "tier": "S",
+      "tier": "S+",
       "damageType": "Physical",
       "accentColor": "#10b981",
       "hasHealing": true,
       "powerSpikes": {
-        "early": 7,
+        "early": 8,
         "mid": 9,
         "late": 8
       },
@@ -3045,8 +3055,8 @@
         "cc": 5,
         "mobility": 10,
         "durability": 5,
-        "waveClear": 8,
-        "objective": 8
+        "waveClear": 9,
+        "objective": 9
       },
       "archetypes": [
         "Pick-off",
@@ -3083,7 +3093,7 @@
           "Axe of Torment",
           "Master Sword"
         ],
-        "situationalTip": "Scout vision from walls safely before diving; execute ult ignores shields on low targets.",
+        "situationalTip": "S17 passive executes low-HP jungle monsters for blistering clears; scout vision from walls before diving with Ult.",
         "arcanaHint": "10x Mutation / 10x Hunt / 10x Eagle Eye",
         "commonSpell": "Smite"
       },
@@ -3571,14 +3581,14 @@
       "accentColor": "#f97316",
       "hasShields": true,
       "powerSpikes": {
-        "early": 8,
-        "mid": 9,
+        "early": 7,
+        "mid": 8,
         "late": 8
       },
       "ratings": {
         "engage": 5,
         "peel": 5,
-        "burst": 10,
+        "burst": 9,
         "sustainedDps": 7,
         "cc": 7,
         "mobility": 4,
@@ -5749,7 +5759,7 @@
           "Eternity Blade",
           "Bloodweeper"
         ],
-        "situationalTip": "Draft as a R5/B5 last-pick counter when enemy lacks artillery (Gan&Mo, Shen Mengxi, Lu Bu).",
+        "situationalTip": "Draft as a R5/B5 last-pick counter when enemy lacks artillery (Gan&Mo, Meowsen, Lu Bu).",
         "arcanaHint": "10x Calamity / 10x Reaver / 10x Eagle Eye",
         "commonSpell": "Flash / Frenzy"
       },
@@ -6826,7 +6836,7 @@
       "accentColor": "#22d3ee",
       "hasShields": true,
       "powerSpikes": {
-        "early": 7,
+        "early": 8,
         "mid": 8,
         "late": 9
       },
@@ -9111,6 +9121,11 @@
           "heroId": "hou-yi",
           "weight": 8,
           "reason": "Stealth backstab crits delete immobile carries for instant resets"
+        },
+        {
+          "heroId": "meowsen",
+          "weight": 8,
+          "reason": "Stealth flank backstab crits burst squishy bomb mage for clean resets"
         }
       ],
       "buildHints": {
@@ -9541,7 +9556,7 @@
         "Jungle"
       ],
       "heroClass": "Fighter",
-      "tier": "A",
+      "tier": "S",
       "damageType": "Physical",
       "accentColor": "#22c55e",
       "hasHealing": false,
@@ -11093,6 +11108,97 @@
         "commonSpell": "Flash"
       },
       "imageUrl": "/heroes/sakeer.jpg"
+    },
+    {
+      "id": "meowsen",
+      "name": "Meowsen",
+      "title": "Bomb Cat",
+      "primaryLane": "Mid",
+      "lanes": [
+        "Mid"
+      ],
+      "heroClass": "Mage",
+      "tier": "S+",
+      "damageType": "Magical",
+      "accentColor": "#f97316",
+      "hasHealing": false,
+      "hasShields": false,
+      "powerSpikes": {
+        "early": 9,
+        "mid": 10,
+        "late": 8
+      },
+      "ratings": {
+        "engage": 6,
+        "peel": 5,
+        "burst": 9,
+        "sustainedDps": 8,
+        "cc": 6,
+        "mobility": 9,
+        "durability": 4,
+        "waveClear": 10,
+        "objective": 7
+      },
+      "archetypes": [
+        "Poke",
+        "Teamfight",
+        "Snowball"
+      ],
+      "synergies": [
+        {
+          "heroId": "dolia",
+          "weight": 8,
+          "reason": "Ult refresh delivers back-to-back All-round Explosion barrages that wipe enemy backlines"
+        },
+        {
+          "heroId": "sun-bin",
+          "weight": 8,
+          "reason": "Speed boost and AoE silence set up unavoidable long-range bomb chains"
+        },
+        {
+          "heroId": "zhang-fei",
+          "weight": 7,
+          "reason": "Frontline knockback & shields give Meowsen safe windows to charge bombs and Ult"
+        }
+      ],
+      "counters": [
+        {
+          "heroId": "huang-zhong",
+          "weight": 9,
+          "reason": "Long-range All-round Explosion & Kitty Bombs outrange and dismantle stationary turret mode"
+        },
+        {
+          "heroId": "luban-no7",
+          "weight": 9,
+          "reason": "Non-stop artillery poke chunks immobile marksman below half HP before fights begin"
+        },
+        {
+          "heroId": "garo",
+          "weight": 8,
+          "reason": "Outranges Garo with massive AoE Ult bursts and Ignite vision reveal"
+        },
+        {
+          "heroId": "hou-yi",
+          "weight": 8,
+          "reason": "Punishes zero-mobility backline carry with safe cross-screen explosive poke"
+        },
+        {
+          "heroId": "milady",
+          "weight": 8,
+          "reason": "Instant AoE bomb waveclear vaporizes robot waves and out-rotates Milady"
+        }
+      ],
+      "buildHints": {
+        "coreItems": [
+          "Mask of Agony",
+          "Formless Artifact",
+          "Void Staff"
+        ],
+        "situationalTip": "Non-mana S17 Mid Mage—shove wave fast with S1 bombs, roam side lanes with S2 Misfire speed, and soften enemy carries with Ult before objectives.",
+        "arcanaHint": "10x Nightmare / 10x Hunt / 10x Mind's Eye",
+        "commonSpell": "Flash"
+      },
+      "imageUrl": "/heroes/meowsen.jpg"
     }
   ]
 }

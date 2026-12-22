@@ -46,11 +46,11 @@ Enable **Global BP** alongside **any** ban format (6, 8, or 10 bans) for multi-g
 
 ---
 
-## 3. Complete Honor of Kings (Global) Hero Roster (117 Heroes)
+## 3. Complete Honor of Kings (Global) Hero Roster (118 Heroes — Season 17)
 
-Verified 1-to-1 against the live Honor of Kings Global roster (112 heroes + all 5 playable Flowborn role forms):
+Verified 1-to-1 against the live Honor of Kings Global Season 17 ("Unbound") roster (113 heroes including **Meowsen** + all 5 playable Flowborn role forms):
 
-- **All 117 Heroes with Official Portraits** (`Clash`, `Jungle`, `Mid`, `Farm`, `Roam`).
+- **All 118 Heroes with Official Portraits** (`Clash`, `Jungle`, `Mid`, `Farm`, `Roam`).
 - **Instant Search, Sort & Filters:** Filter by lane, hero name, class, archetype, **Available Only** (hide banned/picked/Global BP locked heroes), **Tier / A–Z** sort toggle, or **My Squad Pool**.
 - **Visual Indicators + Built-In Legend:**
   - **Damage Type Dot** (bottom-right of portrait): Orange = Physical, Blue = Magical, Yellow = True, Purple = Mixed.
@@ -64,14 +64,14 @@ Verified 1-to-1 against the live Honor of Kings Global roster (112 heroes + all 
 
 Two integrated encyclopedias inside the **Global Meta Guide** tab:
 
-### Heroes & Counters (`117 Heroes`)
+### Heroes & Counters (`118 Heroes`)
 - Filter by **Lane** and **Meta Tier** (`S+`, `S`, `A`, `B`).
 - **Deep Hero Dossier** featuring Early / Mid / Late **Power Spikes (1–10)**, **Core Build** (clickable item chips with real icons), **Arcana & Battle Spell** hints, and **Best Duo Synergies**.
-- **768 Authentic Counter Matchups:** Every single one of the 117 heroes includes full **Countered By** and **Strong Against** lists with hero portraits, severity tags (**Hard**, **Strong**, **Edge**), tactical explanations, and one-click navigation between heroes.
+- **776 Authentic Counter Matchups:** Every single one of the 118 heroes includes full **Countered By** and **Strong Against** lists with hero portraits, severity tags (**Hard**, **Strong**, **Edge**), tactical explanations, and one-click navigation between heroes.
 
-### All Items & Equipment (`72 Official Items`)
-- Complete Tier-3 & core shop database with **72 official item icons** across all 6 categories:
-  - **Physical (19)** · **Magical (17)** · **Defense (17)** · **Movement / Boots (6)** · **Jungle (3)** · **Roam (10)**
+### All Items & Equipment (`73 Official Items`)
+- Complete Tier-3, core shop & Season 17 seasonal database with **73 item icons** across all 7 categories:
+  - **Physical (19)** · **Magical (17)** · **Defense (17)** · **Movement / Boots (6)** · **Jungle (3)** · **Roam (10)** · **Seasonal (1 — Formless Artifact)**
 - **Quick Counter-Effect Filters:** Filter instantly by `Anti-Heal`, `Anti-Tank`, `Anti-Burst`, `Anti-CC`, `Anti-Stealth`, or `Shield`.
 - **Deep Item Inspector:** Shows gold cost, base stats, unique passive/active descriptions, counter role tag, and a live clickable list of **Core On Heroes** who build that item.
 

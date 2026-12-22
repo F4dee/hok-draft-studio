@@ -1,6 +1,6 @@
 {
-  "patchVersion": "Global Meta 2026.S16",
-  "totalItems": 72,
+  "patchVersion": "Global Meta 2026.S17",
+  "totalItems": 73,
   "items": [
     {
       "id": "axe-of-torment",
@@ -30,7 +30,7 @@
       "category": "Physical",
       "cost": 2040,
       "stats": "+45 Physical Attack · +35% Attack Speed · +20% Crit Rate · +7.5% Move Speed",
-      "passive": "Storm: Basic attacks deal bonus physical damage; crits grant +20% Attack Speed & +5% Move Speed for 3s.",
+      "passive": "Storm Strike (S17): Basic attack hits grant +10% Attack Speed & +5% Move Speed, with both effects doubling after a critical hit.",
       "counterTag": "DPS / Kiting",
       "aliases": [],
       "imageUrl": "/items/shadow-ripper.jpg"
@@ -128,8 +128,8 @@
       "name": "Destiny",
       "category": "Physical",
       "cost": 2060,
-      "stats": "+75 Physical Attack · +15% Attack Speed · +500 Max HP",
-      "passive": "Dark Curtain: Taking fatal damage grants 1s (0.5s ranged) invincibility and +20% Move Speed (120s CD).",
+      "stats": "+75 Physical Attack · +15% Attack Speed · +500 Max HP (Scales over time)",
+      "passive": "Dark Curtain (S17): Scales Attack, Attack Speed & HP over match duration; taking fatal damage grants 1s melee (0.75s ranged) invincibility + Move Speed with tiered VFX (120s CD).",
       "counterTag": "Anti-Burst / Clutch",
       "aliases": [],
       "imageUrl": "/items/destiny.jpg"
@@ -799,6 +799,20 @@
       "counterTag": "Anti-Stealth Tank",
       "aliases": [],
       "imageUrl": "/items/guardian-radiance.jpg"
+    },
+    {
+      "id": "formless-artifact",
+      "name": "Formless Artifact",
+      "category": "Seasonal",
+      "cost": 2040,
+      "stats": "Class-Adaptive (S17 Unbound): Mage (+160 AP/+700 HP/+10% CDR) · Marksman (+40 AD/+20% Crit/+20% AS/+15% LS) · Assassin (+135 AD/+7.5% MS/+7.5% CDR) · Fighter (+100 AD/+600 HP/+7.5% CDR) · Tank (+900 HP/+150 PDef/+150 MDef/+7.5% CDR) · Support (+100 AP/+1000 HP/+10% CDR)",
+      "passive": "Unbound Ult Trigger: Casting Ultimate activates a class effect — Mage cuts CDs (-15% + 3%/s over 5s); Marksman boosts AS & summons homing flying swords; Assassin gains ~45% MS & CD cut (resets on kill/assist); Fighter heals & gains AD per nearby enemy; Tank creates a 5s slowing magic blizzard; Support pulses HP & Mana heals to nearby allies.",
+      "counterTag": "S17 Seasonal / Ult Core",
+      "aliases": [
+        "Unbound Artifact",
+        "Formless"
+      ],
+      "imageUrl": "/items/formless-artifact.jpg"
     }
   ]
 }

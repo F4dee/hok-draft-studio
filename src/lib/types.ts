@@ -63,7 +63,8 @@ export type ItemCategory =
   | "Defense"
   | "Movement"
   | "Jungle"
-  | "Roam";
+  | "Roam"
+  | "Seasonal";
 
 export interface GameItem {
   id: string;

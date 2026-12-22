@@ -11,6 +11,7 @@ const CATEGORY_BORDER: Record<ItemCategory, string> = {
   Movement: "border-amber-300/50",
   Jungle: "border-purple-400/50",
   Roam: "border-gold-400/60",
+  Seasonal: "border-fuchsia-400/60",
 };
 
 export function ItemIcon({

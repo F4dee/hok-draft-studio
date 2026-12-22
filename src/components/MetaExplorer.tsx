@@ -42,6 +42,7 @@ const CATEGORY_BAR: Record<ItemCategory, string> = {
   Movement: "from-amber-300/85 via-gold-400/40 to-transparent",
   Jungle: "from-purple-400/85 via-fuchsia-400/40 to-transparent",
   Roam: "from-gold-400/90 via-amber-400/40 to-transparent",
+  Seasonal: "from-fuchsia-400/90 via-violet-400/45 to-transparent",
 };
 
 const CATEGORY_BADGE: Record<ItemCategory, string> = {
@@ -51,6 +52,7 @@ const CATEGORY_BADGE: Record<ItemCategory, string> = {
   Movement: "bg-amber-500/15 text-amber-300 border-amber-500/40",
   Jungle: "bg-purple-500/15 text-purple-300 border-purple-500/40",
   Roam: "bg-gold-500/15 text-gold-300 border-gold-400/40",
+  Seasonal: "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-400/40",
 };
 
 function CounterSeverityBadge({ weight }: { weight: number }) {

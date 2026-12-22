@@ -517,7 +517,7 @@ export function DraftCoachApp() {
                 </span>
               </div>
               <p className="text-[10px] text-slate-400 hidden sm:block">
-                {META_DATASET.patchVersion} · 117 Heroes · 72 Items · 6/8/10 Bans & Global BP
+                {META_DATASET.patchVersion} · 118 Heroes · 73 Items · 6/8/10 Bans & Global BP
               </p>
             </div>
           </div>

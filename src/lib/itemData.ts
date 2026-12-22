@@ -11,6 +11,7 @@ export const ITEM_CATEGORIES: ItemCategory[] = [
   "Movement",
   "Jungle",
   "Roam",
+  "Seasonal",
 ];
 
 const ITEM_BY_ID = new Map<string, GameItem>();

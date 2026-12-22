@@ -187,8 +187,8 @@ jobs:
             gh release create "$TAG" \
               release-assets/HoK-Draft-Studio-Android.apk \
               release-assets/HoK-Draft-Studio-Windows.exe \
-              --title "HoK Draft Studio $TAG" \
-              --notes "Offline standalone builds for **HoK Draft Studio (Honor of Kings Global)** — 117 Global heroes, 72 official items, Ranked 6-Ban / Custom 8-Ban / Peak 10-Ban, Global BP (2–9 games + Side Swap), Draft Timer, Counters & PNG Export.
+              --title "HoK Draft Studio $TAG (Season 17)" \
+              --notes "Offline standalone builds for **HoK Draft Studio (Honor of Kings Global — Season 17 'Unbound')** — 118 Global heroes (including **Meowsen**), 73 official & seasonal items (including **Formless Artifact**, plus S17 Destiny & Shadow Ripper updates), Ranked 6-Ban / Custom 8-Ban / Peak 10-Ban, Global BP (2–9 games + Side Swap), Draft Timer, 776 Counters & PNG Export.
 
           ### Downloads
           - **Android App:** \`HoK-Draft-Studio-Android.apk\`

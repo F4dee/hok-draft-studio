@@ -188,7 +188,7 @@ export function QuickGuideModal({
                   In <strong>Squad &amp; Hero Pool</strong>, add your team&apos;s comfort heroes—they get a green dot during drafting.
                 </li>
                 <li>
-                  In <strong>Global Meta Guide</strong>, browse all 117 heroes, 768 counter matchups, and all 72 official items.
+                  In <strong>Global Meta Guide</strong>, browse all 118 heroes, 776 counter matchups, and all 73 official items (Season 17 &ldquo;Unbound&rdquo;).
                 </li>
               </ul>
             </div>
